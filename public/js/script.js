@@ -264,7 +264,7 @@ export const QUESTIONS = [
 export const MESSAGES = {
   intro: [
     'Oi! Eu sou o Lucas, da RumoEUA. 👋',
-    'Em uns 8 minutos eu cruzo o seu perfil com os critérios de 7 vistos americanos, de trabalho, talento, negócios e família.',
+    'Em uns 5 minutos eu cruzo o seu perfil com os critérios de 7 vistos americanos, de trabalho, talento, negócios e família.',
     'Enquanto você responde, o seu relatório vai se montando. Responda com sinceridade, assim o resultado fica mais útil.',
   ],
   after: {

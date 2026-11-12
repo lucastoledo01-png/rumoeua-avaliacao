@@ -47,7 +47,7 @@ test/
 
 ## 3. Fluxo
 
-1. **Landing.** Título, subtítulo, "8 minutos · gratuito", botão "Começar avaliação" e, ao lado, uma imagem do relatório.
+1. **Landing.** Título, subtítulo, "5 minutos · gratuito", botão "Começar avaliação" e, ao lado, uma imagem do relatório.
 2. **Chat + relatório.** O guia conversa à esquerda e o relatório se preenche à direita. A ordem é Perfil → Reconhecimento → Carreira → Negócios → Vínculos.
 3. **Análise e revelação.** Depois da última pergunta, um botão "Ver meu resultado"; ao tocar, cerca de 2,4s de "analisando" (frases no chat, pílula no relatório, spinner no botão Relatório) e então o card "Seu caminho" mostra o visto com a maior nota, com o painel brilhando.
 4. **Lead.** Um card dentro do chat pede e-mail e WhatsApp.
