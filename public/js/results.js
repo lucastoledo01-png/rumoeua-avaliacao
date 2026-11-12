@@ -14,6 +14,21 @@ export const VISAS = [
 ];
 
 export const NOT_APPLICABLE = 'Não se aplica';
+export const PENDING = 'Aguardando respostas';
+
+// Perguntas que alimentam cada visto. Enquanto nenhuma foi respondida, o visto não tem
+// nota nem veredito (o calcScore tem valores de base, ex.: O-1 começa com 10 e E-2 sem
+// tratado vira -50, que apareceriam antes da pessoa responder qualquer coisa sobre eles).
+const TALENT_IDS = ['t_premios', 't_assoc', 't_midia', 't_avaliador', 't_contrib', 't_lideranca', 't_salario', 't_artigos'];
+const VISA_INPUTS = {
+  'EB-2 NIW': ['profissao', 'formacao', ...TALENT_IDS, 'c_cartas', 'c_pesquisa', 'c_palestras', 'c_cursos', 'c_licenca', 'c_habilidades', 'v_fundos'],
+  'EB-1A': [...TALENT_IDS, 't_artes', 't_exposicoes'],
+  'O-1': TALENT_IDS,
+  'L-1': ['n_empresa'],
+  'E-2': ['n_tratado'],
+  'H-1B': ['v_oferta'],
+  'Family Based': ['v_familia'],
+};
 const INCOMPATIBLE = 'Perfil Incompatível';
 
 const clamp = n => Math.max(0, Math.min(100, n));
@@ -27,8 +42,12 @@ function visibleAnswers(answers) {
 
 export function computeResults(answers) {
   const p = buildProfile(answers);
+  const answered = visibleAnswers(answers);
   const visas = VISAS.map(({ visto, group, title }) => {
     const raw = calcScore(visto, p);
+    if (!VISA_INPUTS[visto].some(id => id in answered)) {
+      return { visto, group, title, raw, score: 0, label: PENDING, partner: null, applicable: false, pending: true };
+    }
     const applicable = isApplicable(visto, answers);
     if (!applicable) return { visto, group, title, raw, score: 0, label: NOT_APPLICABLE, partner: null, applicable };
     const { label, partner } = getClass(raw, visto);

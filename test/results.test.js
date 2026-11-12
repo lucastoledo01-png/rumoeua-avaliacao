@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VISAS, computeResults, scoreDeltas, BADGES, unlockedBadges, computeDiagnosis } from '../public/js/results.js';
+import { VISAS, computeResults, scoreDeltas, BADGES, unlockedBadges, computeDiagnosis, PENDING } from '../public/js/results.js';
 
 const NIW_STRONG = {
   nome: 'Ana', formacao: 'Mestrado', profissao: 'Engenheiro', v_fundos: 'Sim, tenho os fundos',
@@ -32,7 +32,7 @@ test('perfil NIW forte vira top EB-2 NIW', () => {
 });
 
 test('H-1B sem oferta não se aplica e não vira top, mesmo com raw 80', () => {
-  const res = computeResults({});
+  const res = computeResults({ v_oferta: 'nao' });
   const h1b = find(res, 'H-1B');
   assert.equal(h1b.raw, 80);
   assert.equal(h1b.applicable, false);
@@ -200,4 +200,46 @@ test('diagnóstico não quebra com top nulo', () => {
   assert.equal(d.fortes.length, 0);
   assert.ok(d.lacunas.length > 0 && d.lacunas.length <= 5);
   assert.ok(d.alertas.length <= 5);
+});
+
+// Sem nenhuma resposta que pese num visto, ele não tem nota nem veredito ainda.
+test('só com o nome respondido, todos os vistos ficam aguardando, com nota 0 e sem caminho', () => {
+  const res = computeResults({ nome: 'Ana' });
+  for (const v of res.visas) {
+    assert.equal(v.label, PENDING, v.visto);
+    assert.equal(v.score, 0, v.visto);
+    assert.equal(v.pending, true, v.visto);
+    assert.equal(v.partner, null, v.visto);
+  }
+  assert.equal(res.top, null);
+});
+
+test('O-1 e EB-1A só ganham nota depois do primeiro critério de talento', () => {
+  assert.equal(find(computeResults({ objetivo: 'trabalhar', profissao: 'Engenheiro' }), 'O-1').label, PENDING);
+  const res = computeResults({ t_premios: 'A' });
+  assert.equal(find(res, 'O-1').score, 25);
+  assert.equal(find(res, 'O-1').label, 'Perfil em Desenvolvimento');
+  assert.equal(find(res, 'EB-1A').score, 10);
+});
+
+test('NIW começa a contar na área ou na formação', () => {
+  assert.equal(find(computeResults({ nome: 'Ana', objetivo: 'trabalhar' }), 'EB-2 NIW').label, PENDING);
+  assert.equal(find(computeResults({ profissao: 'Engenheiro' }), 'EB-2 NIW').score, 5);
+});
+
+test('E-2 fica aguardando até a pergunta do tratado', () => {
+  assert.equal(find(computeResults({ t_premios: 'A' }), 'E-2').label, PENDING);
+  assert.equal(find(computeResults({ n_tratado: 'nao' }), 'E-2').label, 'Perfil Incompatível');
+});
+
+test('L-1, H-1B e Family ficam aguardando até a pergunta deles; com Não, não se aplicam', () => {
+  const before = computeResults({ t_premios: 'A' });
+  for (const v of ['L-1', 'H-1B', 'Family Based']) assert.equal(find(before, v).label, PENDING, v);
+  const after = computeResults({ n_empresa: 'nao', v_oferta: 'nao', v_familia: 'nao' });
+  for (const v of ['L-1', 'H-1B', 'Family Based']) assert.equal(find(after, v).label, 'Não se aplica', v);
+});
+
+test('visto aguardando não conta para badges de nota', () => {
+  // H-1B tem raw 80 fixo, mas sem a pergunta da oferta não pode acender Perfil Forte.
+  assert.ok(!unlockedBadges({ nome: 'Ana' }, computeResults({ nome: 'Ana' })).includes('perfil-forte'));
 });

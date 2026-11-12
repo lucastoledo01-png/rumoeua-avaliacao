@@ -1,5 +1,5 @@
 // Painel do relatório: campos, radar SVG, cards de visto, badges, toasts, "Seu caminho" e diagnóstico.
-import { VISAS, BADGES, NOT_APPLICABLE } from './results.js';
+import { VISAS, BADGES, NOT_APPLICABLE, PENDING } from './results.js';
 import { escapeHtml } from './text.js';
 import { pickToastPosition } from './layout.js';
 
@@ -10,6 +10,7 @@ const SEAL_HEX = {
   'Perfil em Desenvolvimento': '#F4B740',
   'Perfil Incompatível': '#F0605D',
   [NOT_APPLICABLE]: '#7189AB',
+  [PENDING]: '#7189AB',
 };
 const SHORT = { 'EB-2 NIW': 'NIW', 'Family Based': 'Family' };
 const GROUPS = [
@@ -92,7 +93,7 @@ export function createReport(root) {
       dots[i].setAttribute('fill', SEAL_HEX[v.label] ?? SEAL_HEX[NOT_APPLICABLE]);
       scoreLabels[i].textContent = v.applicable ? String(v.score) : '—';
     });
-    const desc = visas.map(v => `${v.visto} ${v.applicable ? v.score : 'não se aplica'}`).join(', ');
+    const desc = visas.map(v => `${v.visto} ${v.applicable ? v.score : v.pending ? 'aguardando respostas' : 'não se aplica'}`).join(', ');
     radar.setAttribute('aria-label', `Radar de compatibilidade: ${desc}`);
   }
 
@@ -125,7 +126,7 @@ export function createReport(root) {
       card.querySelector('.visa-card__score').textContent = v.applicable ? String(v.score) : '—';
       card.querySelector('.visa-card__fill').style.width = `${v.score}%`;
       card.querySelector('.visa-card__seal').textContent = v.label;
-      card.setAttribute('aria-label', `${v.visto}: ${v.applicable ? `${v.score} pontos, ${v.label}` : NOT_APPLICABLE}`);
+      card.setAttribute('aria-label', `${v.visto}: ${v.applicable ? `${v.score} pontos, ${v.label}` : v.label}`);
     }
   }
 
