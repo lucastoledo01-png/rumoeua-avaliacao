@@ -306,7 +306,7 @@ export const MESSAGES = {
   ],
   afterLead: [
     'Recebi, {nome}! O seu diagnóstico completo foi liberado.',
-    'Um especialista do RumoEUA pode te chamar no WhatsApp que você deixou para conversar sobre o seu caso. Lembrando: isto é uma triagem inicial, não um parecer jurídico.',
+    'Dependendo do seu resultado, um dos nossos parceiros especialistas da LIV Immigration Law poderá te chamar no WhatsApp que você deixou. Lembrando: isto é uma triagem inicial, não um parecer jurídico.',
   ],
   leadQueued: 'Não consegui enviar o seu contato agora, mas liberei o diagnóstico mesmo assim. Vou tentar enviar de novo sozinho.',
   finalOptions: {
