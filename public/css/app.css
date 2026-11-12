@@ -598,7 +598,16 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
   .chathead__report svg { width: 18px; height: 18px; }
   body[data-pane="chat"] .chathead__back { display: none; }
   body[data-pane="report"] .chathead__report { display: none; }
+  .chathead__report { position: relative; }
   .chathead__report.is-pulse { animation: tab-pulse 1.2s var(--ease) infinite; }
+  /* Dedinho apontando para o botão, até a pessoa tocar nele (como o empurrão da FSM) */
+  .chathead__report.is-pulse::after {
+    content: '👆'; position: absolute; top: 100%; left: 50%; margin: 10px 0 0 -12px;
+    font-size: 24px; line-height: 1; pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(11, 20, 26, .3));
+    animation: nudge-bounce 1s ease-in-out infinite;
+  }
+  @keyframes nudge-bounce { 0%, 100% { transform: translateY(0); opacity: .75; } 50% { transform: translateY(-6px); opacity: 1; } }
   @keyframes tab-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); } 50% { box-shadow: 0 0 0 5px rgba(255, 255, 255, .45); } }
   body[data-view="flow"] .progress__bar { background: #D9FDD3; }
 
@@ -642,4 +651,5 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
     scroll-behavior: auto !important;
   }
   .report__section--diag[data-locked]::after { animation: none; }
+  .chathead__report.is-pulse::after { animation: none; opacity: 1; }
 }

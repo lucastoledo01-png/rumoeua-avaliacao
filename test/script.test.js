@@ -100,3 +100,10 @@ test('total sem ramificações = 23; com empresa + tratado + artes = 29', () => 
   assert.equal(visibleCount({}), 23);
   assert.equal(visibleCount({ n_empresa: 'sim', n_tratado: 'sim', profissao: 'Artes' }), 29);
 });
+
+test('quem já abriu o relatório: mensagem do nome sem citar o relatório nem disparar o dedinho', () => {
+  const msg = MESSAGES.afterIfReportSeen.nome.join(' ');
+  assert.ok(msg.includes('{nome}'));
+  assert.ok(!msg.includes('relatório'));
+  assert.ok(!msg.includes('data-onboarding'));
+});

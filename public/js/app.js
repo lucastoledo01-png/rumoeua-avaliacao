@@ -7,7 +7,7 @@ import { firstName, cleanName } from './text.js';
 import { createChat, Cancelled } from './chat.js';
 import { createReport } from './report.js';
 import { appendLeadCard } from './lead.js';
-import { canEdit } from './flow.js';
+import { canEdit, afterMessages } from './flow.js';
 import { track } from './analytics.js';
 
 const $ = sel => document.querySelector(sel);
@@ -24,6 +24,7 @@ const state = {
   firedDynamic: new Set(),
   stage: 'flow',
   sending: false,            // lead em envio: bloqueia o lápis
+  reportSeen: false,         // a pessoa já abriu o relatório (celular) por conta própria
 };
 let runId = 0;
 
@@ -70,6 +71,7 @@ function updateProgress() {
 function setPane(pane) {
   body.dataset.pane = pane;
   if (pane === 'report') {
+    state.reportSeen = true;
     report.clearTab();
     window.scrollTo({ top: 0 });
   } else {
@@ -120,7 +122,7 @@ async function handleAnswer(q, value, index) {
   fresh.forEach(id => track('rumo_badge', { badge_id: id }));
 
   // 5. mensagens: depois da pergunta, dinâmicas e fim de bloco
-  const msgs = [...(MESSAGES.after[q.id] ?? [])];
+  const msgs = [...afterMessages(MESSAGES, q.id, state.reportSeen)];
   await chat.say(msgs);
   if (msgs.some(m => m.includes('data-onboarding'))) report.onboarding();
   await sayDynamic();
@@ -172,6 +174,7 @@ async function run() {
 
 async function finish(my) {
   setStage('reveal');
+  report.endNudge(); // perguntas acabaram: o empurrão para o relatório não faz mais sentido
   report.revealPath(state.results.top);
   track('rumo_path_reveal', { visto: state.results.top?.visto ?? null, label: state.results.top?.label ?? null });
   await chat.say(MESSAGES.beforeLead);

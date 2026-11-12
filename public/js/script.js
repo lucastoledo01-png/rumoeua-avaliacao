@@ -268,11 +268,15 @@ export const MESSAGES = {
     'Enquanto você responde, o seu relatório vai se montando. Responda com sinceridade, assim o resultado fica mais útil.',
   ],
   after: {
-    nome: ['Prazer, {nome}! <span data-onboarding></span>Viu o seu nome no relatório? Cada resposta vai preenchendo um pedaço dele.'],
+    nome: ['Prazer, {nome}! <span data-onboarding></span>O seu nome já entrou no relatório. Cada resposta vai preenchendo um pedaço dele.'],
     profissao: [],
     t_premios: ['Esses critérios de reconhecimento valem para EB-1A, O-1 e também para o NIW. Vamos um por um.'],
     n_empresa: [],
     v_fundos: [],
+  },
+  // Versão para quem já abriu o relatório antes: não precisa apontar para ele.
+  afterIfReportSeen: {
+    nome: ['Prazer, {nome}!'],
   },
   blockDone: {
     perfil: 'Perfil montado. Agora vamos ao seu reconhecimento profissional.',

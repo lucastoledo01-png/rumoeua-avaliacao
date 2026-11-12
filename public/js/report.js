@@ -313,5 +313,6 @@ export function createReport(root) {
     },
     bumpTab,
     clearTab,
+    endNudge() { reportTab?.classList.remove('is-pulse'); },
   };
 }
