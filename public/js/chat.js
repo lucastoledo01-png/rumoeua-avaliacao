@@ -33,10 +33,12 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
   // ── Avatar ────────────────────────────────────────────────────
   function placeAvatar() {
     if (!avatar || !lastGuideBubble?.isConnected) return;
-    const paneTop = pane.getBoundingClientRect().top;
-    const b = lastGuideBubble.getBoundingClientRect();
-    if (!b.height) return; // painel oculto (aba Resultado no celular)
-    const y = Math.max(0, b.bottom - paneTop - avatar.offsetHeight);
+    if (!lastGuideBubble.offsetHeight) return; // painel oculto (aba Resultado no celular)
+    // offsetTop ignora o translateY da animação de entrada. Soma até o .chat-pane, porque a
+    // animação pode tornar o <li> o offsetParent da bolha.
+    let top = 0;
+    for (let n = lastGuideBubble; n && n !== pane; n = n.offsetParent) top += n.offsetTop;
+    const y = Math.max(0, top + lastGuideBubble.offsetHeight - avatar.offsetHeight);
     avatar.style.setProperty('--avatar-y', `${y}px`);
   }
   function moveAvatar(bubble) {

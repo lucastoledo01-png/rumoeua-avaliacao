@@ -5,16 +5,13 @@ import { visibleQuestions } from './mapping.js';
 import { computeResults, scoreDeltas, unlockedBadges } from './results.js';
 import { firstName, cleanName } from './text.js';
 import { createChat, Cancelled } from './chat.js';
+import { createReport } from './report.js';
 import { track } from './analytics.js';
 
 const $ = sel => document.querySelector(sel);
 const body = document.body;
 
-// Relatório: substituído pelo createReport (report.js) na Tarefa 8.
-const report = {
-  setField() {}, update() {}, showDelta() {}, unlockBadge() {}, revealPath() {}, resetPath() {},
-  setDiagnosis() {}, unlockDiagnosis() {}, onboarding() {}, bumpTab() {}, clearTab() {},
-};
+const report = createReport($('#report'));
 
 const state = {
   answers: {},

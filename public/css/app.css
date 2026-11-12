@@ -258,7 +258,7 @@ body[data-view="flow"] .landing { display: none; }
   border-radius: var(--r-lg); padding: 28px 24px 32px;
   box-shadow: 0 24px 60px -30px rgba(8, 26, 51, .7);
   scrollbar-width: thin; scrollbar-color: var(--navy-line) transparent;
-  display: grid; gap: 28px; align-content: start;
+  display: grid; gap: 28px; align-content: start; grid-auto-rows: max-content;
 }
 .report__tagline {
   display: flex; align-items: center; gap: var(--s-2);
@@ -375,20 +375,22 @@ body[data-view="flow"] .landing { display: none; }
   55% { transform: scale(1.12); box-shadow: 0 0 0 10px color-mix(in oklch, var(--sky) 0%, transparent); }
   100% { transform: none; }
 }
+/* A dica só existe no layout quando aparece (display), para não alargar a página no celular.
+   O alinhamento (start/center/end) é calculado em report.js conforme a posição do tile. */
 .badge__tip {
+  display: none;
   position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 5;
   width: max-content; max-width: 200px; padding: 8px 10px; border-radius: 10px;
   background: var(--white); color: var(--navy-900); font-size: var(--fs-xs); line-height: 1.35; text-align: left;
   box-shadow: var(--shadow-card);
-  opacity: 0; pointer-events: none; transform: translate(-50%, 4px);
-  transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+  pointer-events: none; transform: translateX(-50%);
+  animation: tip-in 160ms var(--ease);
 }
 .badge__tip strong { display: block; font-size: var(--fs-sm); }
-.badge:hover .badge__tip, .badge:focus-visible .badge__tip { opacity: 1; transform: translate(-50%, 0); }
-.badge:nth-child(6n+1) .badge__tip { left: 0; transform: translate(0, 4px); }
-.badge:nth-child(6n+1):hover .badge__tip, .badge:nth-child(6n+1):focus-visible .badge__tip { transform: translate(0, 0); }
-.badge:nth-child(6n) .badge__tip { left: auto; right: 0; transform: translate(0, 4px); }
-.badge:nth-child(6n):hover .badge__tip, .badge:nth-child(6n):focus-visible .badge__tip { transform: translate(0, 0); }
+.badge:hover .badge__tip, .badge:focus-visible .badge__tip { display: block; }
+.badge[data-tip-align="start"] .badge__tip { left: 0; transform: none; }
+.badge[data-tip-align="end"] .badge__tip { left: auto; right: 0; transform: none; }
+@keyframes tip-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* Diagnóstico */
 .diagnosis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); transition: filter 600ms var(--ease); }
