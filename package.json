@@ -1,0 +1,17 @@
+{
+  "name": "rumoeua-avaliacao",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Avaliação gratuita de vistos americanos RumoEUA",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}
