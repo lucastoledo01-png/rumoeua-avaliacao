@@ -267,7 +267,7 @@ body[data-stage="done"] .edit-btn { display: none; }
   font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--sky); font-weight: 500;
 }
 .report__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 0 4px color-mix(in oklch, var(--sky) 22%, transparent); }
-.report__date { margin-top: 6px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--on-dark-3); text-transform: capitalize; }
+.report__date { margin-top: 6px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--on-dark-3); }
 .report__title { margin-top: var(--s-2); font-size: var(--fs-xl); font-weight: 800; letter-spacing: -.02em; color: var(--white); }
 
 .fields { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }

@@ -276,7 +276,10 @@ function initStatic() {
   document.querySelectorAll('[data-guide-role]').forEach(n => { n.textContent = CONFIG.guide.role; });
   document.querySelectorAll('[data-guide-photo], #guide-avatar').forEach(img => { img.src = CONFIG.guide.photo; });
   const date = $('[data-report-date]');
-  if (date) date.textContent = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date());
+  if (date) {
+    const txt = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date());
+    date.textContent = txt.charAt(0).toUpperCase() + txt.slice(1); // "Novembro de 2026"
+  }
   document.querySelectorAll('[data-pane-tab]').forEach(btn =>
     btn.addEventListener('click', () => setPane(btn.dataset.paneTab)));
   $('[data-action="start"]').addEventListener('click', start, { once: true });
