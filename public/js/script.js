@@ -263,8 +263,8 @@ export const QUESTIONS = [
 // Placeholders interpolados (e escapados) por text.js: {nome}, {visto}, {n}.
 export const MESSAGES = {
   intro: [
-    'Oi! Eu sou o Lucas, da RumoEUA. 👋',
-    'Em uns 5 minutos eu cruzo o seu perfil com os critérios de 7 vistos americanos, de trabalho, talento, negócios e família.',
+    'Oi! Eu sou o Lucas, do RumoEUA. 👋',
+    'Em 5 minutos nosso sistema vai cruzar seu perfil com os critérios de 7 vistos americanos, de trabalho, talento, negócios e família.',
     'Enquanto você responde, o seu relatório vai se montando. Responda com sinceridade, assim o resultado fica mais útil.',
   ],
   after: {
@@ -306,7 +306,7 @@ export const MESSAGES = {
   ],
   afterLead: [
     'Recebi, {nome}! O seu diagnóstico completo foi liberado.',
-    'Um especialista da RumoEUA pode te chamar no WhatsApp que você deixou para conversar sobre o seu caso. Lembrando: isto é uma triagem inicial, não um parecer jurídico.',
+    'Um especialista do RumoEUA pode te chamar no WhatsApp que você deixou para conversar sobre o seu caso. Lembrando: isto é uma triagem inicial, não um parecer jurídico.',
   ],
   leadQueued: 'Não consegui enviar o seu contato agora, mas liberei o diagnóstico mesmo assim. Vou tentar enviar de novo sozinho.',
   finalOptions: {
