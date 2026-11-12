@@ -1,0 +1,46 @@
+// Express mínimo: serve public/, recebe POST /api/lead e responde GET /health.
+import express from 'express';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { isValidEmail, parseWhatsapp } from '../public/js/validate.js';
+import { saveLead as defaultSaveLead } from './leadStore.js';
+
+const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
+
+export function createApp({ saveLead = defaultSaveLead } = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '100kb' }));
+
+  app.get('/health', (req, res) => res.json({ ok: true }));
+
+  app.post('/api/lead', async (req, res) => {
+    const lead = req.body?.lead;
+    if (!lead || typeof lead !== 'object') return res.status(400).json({ ok: false, error: 'missing_lead' });
+    if (!isValidEmail(lead.email)) return res.status(400).json({ ok: false, error: 'invalid_email' });
+    if (!parseWhatsapp(lead.whatsapp).valid) return res.status(400).json({ ok: false, error: 'invalid_phone' });
+    try {
+      await saveLead({ ...req.body, receivedAt: new Date().toISOString() });
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('[lead] falha ao salvar:', err.message);
+      res.status(500).json({ ok: false, error: 'save_failed' });
+    }
+  });
+
+  app.use(express.static(PUBLIC_DIR));
+
+  // JSON quebrado ou body grande demais: responde em JSON, sem stack trace.
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    const status = err.status && err.status < 500 ? err.status : 500;
+    res.status(status).json({ ok: false, error: status === 500 ? 'server_error' : 'bad_request' });
+  });
+
+  return app;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const port = Number(process.env.PORT ?? 3000);
+  createApp().listen(port, () => console.log(`RumoEUA avaliação em http://localhost:${port}`));
+}
