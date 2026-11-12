@@ -1,6 +1,7 @@
 // Painel do relatório: campos, radar SVG, cards de visto, badges, toasts, "Seu caminho" e diagnóstico.
 import { VISAS, BADGES, NOT_APPLICABLE } from './results.js';
 import { escapeHtml } from './text.js';
+import { pickToastPosition } from './layout.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SEAL_HEX = {
@@ -177,6 +178,7 @@ export function createReport(root) {
         `<span class="toast__icon" aria-hidden="true">${b.icon}</span>` +
         `<span><span class="toast__kicker">Conquista desbloqueada</span><br><span class="toast__name">${escapeHtml(b.name)}</span></span>`;
       toastsRoot.append(toast);
+      placeToasts();
       setTimeout(() => {
         toast.classList.add('is-leaving');
         const done = () => { toast.remove(); showing--; pumpToasts(); };
@@ -185,6 +187,32 @@ export function createReport(root) {
       }, TOAST_MS);
     }
   }
+
+  // Os toasts nunca ficam por cima das opções da pergunta aberta (nem do card de lead):
+  // mede as duas posições possíveis (pé/topo) e fica na que não cobre.
+  function visibleRect(el) {
+    if (!el?.offsetParent) return null;
+    const r = el.getBoundingClientRect();
+    const top = Math.max(r.top, 0);
+    const bottom = Math.min(r.bottom, window.innerHeight);
+    return bottom > top ? { left: r.left, right: r.right, top, bottom } : null;
+  }
+  function placeToasts() {
+    if (!toastsRoot.childElementCount) return;
+    const target = document.querySelector('#chat .answer') ?? document.querySelector('#chat [data-lead-card] form');
+    const measure = pos => { toastsRoot.dataset.pos = pos; return toastsRoot.getBoundingClientRect(); };
+    const candidates = { top: measure('top'), bottom: measure('bottom') };
+    toastsRoot.dataset.pos = pickToastPosition(visibleRect(target), candidates, 'bottom');
+  }
+  let placeFrame = 0;
+  const schedulePlace = () => {
+    if (placeFrame || !toastsRoot.childElementCount) return;
+    placeFrame = requestAnimationFrame(() => { placeFrame = 0; placeToasts(); });
+  };
+  window.addEventListener('scroll', schedulePlace, { passive: true });
+  window.addEventListener('resize', schedulePlace);
+  const chatList = document.getElementById('chat');
+  if (chatList) new MutationObserver(schedulePlace).observe(chatList, { childList: true, subtree: true });
 
   // ── Aba Resultado (celular) ───────────────────────────────────
   let tabCount = 0;

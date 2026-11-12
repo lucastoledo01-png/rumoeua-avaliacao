@@ -426,6 +426,8 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 
 /* ───────────────────────── Toasts ───────────────────────── */
 .toasts { position: fixed; right: var(--s-4); bottom: var(--s-4); z-index: 60; display: grid; gap: var(--s-2); pointer-events: none; }
+/* report.js troca para o topo quando o pé da tela tem opções abertas */
+.toasts[data-pos="top"] { bottom: auto; top: calc(var(--topbar-h) + 16px); }
 .toast {
   display: flex; align-items: center; gap: var(--s-3);
   min-width: 240px; max-width: 320px; padding: 12px 16px;
@@ -477,8 +479,10 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
   .chat { padding-bottom: 18vh; }
   .msg--user { padding-left: 8%; }
   .options--grid { grid-template-columns: 1fr; }
-  .toasts { left: var(--s-3); right: var(--s-3); bottom: var(--s-3); }
-  .toast { max-width: none; }
+  .toasts { left: var(--s-3); right: var(--s-3); bottom: var(--s-3); gap: 6px; }
+  .toasts[data-pos="top"] { top: calc(var(--topbar-h) + 66px); } /* abaixo das abas */
+  .toast { max-width: none; min-width: 0; padding: 8px 12px; }
+  .toast__icon { font-size: 20px; }
 }
 
 @media (max-width: 420px) {
