@@ -1,6 +1,6 @@
 # Avaliação de vistos RumoEUA: design
 
-**Data:** 2026-11-11 · **Status:** aguardando revisão
+**Data:** 2026-11-11 · **Status:** aprovada em 2026-11-12
 
 ## 1. Objetivo
 
@@ -130,7 +130,7 @@ Para o O-1 só são preenchidos os 8 campos que o VisaMatch pergunta hoje. `o1_a
 | `v_oferta` | Tem oferta de emprego de empresa americana para cargo que exige graduação? | "Sim" → H-1B se aplica |
 | `v_fundos` | Tem fundos disponíveis para o processo? | `p.fundos`, string exata |
 
-**Total:** de 23 a 28 perguntas, conforme as ramificações.
+**Total:** de 23 a 29 perguntas, conforme as ramificações.
 
 ### Se aplica / não se aplica
 
@@ -290,8 +290,8 @@ A estrutura e o movimento seguem a FSM. A identidade é própria.
 | Chave | Valor inicial | Pendente |
 |---|---|---|
 | `brand.name` | RumoEUA | n/a |
-| `guide.name` | "Seu guia" | nome real |
-| `guide.photo` | avatar placeholder em SVG | foto real |
+| `guide.name` | Lucas | n/a |
+| `guide.photo` | avatar provisório em SVG (inicial "L") | foto do Instagram @rumo.eu, a ser enviada |
 | `cta.whatsapp` | vazio (o botão fica oculto) | número |
 
 ## 10. Testes
@@ -306,7 +306,7 @@ A estrutura e o movimento seguem a FSM. A identidade é própria.
 
 ## 11. Pendências para a equipe
 
-1. Nome e foto do guia.
+1. Foto do guia (a do Instagram @rumo.eu).
 2. Número de WhatsApp do CTA.
 3. Destino dos leads (Supabase e/ou HubSpot).
-4. **Revisão jurídica:** os textos das perguntas, os níveis A/B/C/D e as frases dos alertas são um rascunho meu e precisam passar por um advogado.
+4. **Revisão jurídica (depois da v1):** os textos das perguntas, os níveis A/B/C/D e as frases dos alertas são um rascunho e precisam passar por um advogado antes de ir ao ar.
