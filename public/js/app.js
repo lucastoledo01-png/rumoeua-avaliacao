@@ -1,11 +1,12 @@
 // Liga tudo: estado da avaliação, laço de perguntas, relatório, lead e analytics.
 import { CONFIG } from './config.js';
 import { QUESTIONS, MESSAGES } from './script.js';
-import { visibleQuestions } from './mapping.js';
-import { computeResults, scoreDeltas, unlockedBadges } from './results.js';
+import { visibleQuestions, buildProfile } from './mapping.js';
+import { computeResults, scoreDeltas, unlockedBadges, computeDiagnosis } from './results.js';
 import { firstName, cleanName } from './text.js';
 import { createChat, Cancelled } from './chat.js';
 import { createReport } from './report.js';
+import { appendLeadCard } from './lead.js';
 import { track } from './analytics.js';
 
 const $ = sel => document.querySelector(sel);
@@ -158,10 +159,78 @@ async function finish(my) {
   onFinish();
 }
 
-// Tarefa 9: card de lead.
+// ── Lead ────────────────────────────────────────────────────────
 function onFinish() {
   setStage('lead');
   setProgress(92);
+  appendLeadCard($('#chat'), { onSubmit: submitLead });
+}
+
+function utmParams() {
+  return Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k.startsWith('utm_')));
+}
+
+function buildPayload(contact) {
+  const { visas, top } = state.results;
+  return {
+    lead: { nome: cleanName(state.answers.nome), email: contact.email, whatsapp: contact.whatsapp },
+    answers: visibleQuestions(state.answers).filter(q => q.id in state.answers).map(q => ({ id: q.id, value: state.answers[q.id] })),
+    profile: buildProfile(state.answers),
+    results: visas.map(({ visto, score, label, partner, applicable }) => ({ visto, score, label, partner, applicable })),
+    top: top ? { visto: top.visto, label: top.label, partner: top.partner } : null,
+    badges: state.badges,
+    utm: utmParams(),
+    meta: { version: 1, ts: new Date().toISOString(), ua: navigator.userAgent },
+  };
+}
+
+async function submitLead(contact) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  let res;
+  try {
+    res = await fetch('/api/lead', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(buildPayload(contact)),
+      signal: ctrl.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) throw new Error(data.error || `http_${res.status}`);
+  // Só chega aqui com { ok: true }: libera o diagnóstico.
+  unlockAfterLead();
+}
+
+async function unlockAfterLead() {
+  const { top } = state.results;
+  runId++;
+  setStage('done');
+  setProgress(100);
+  report.setDiagnosis(computeDiagnosis(state.answers, state.results));
+  report.unlockDiagnosis();
+  track('rumo_lead_submit', { visto: top?.visto ?? null, label: top?.label ?? null, partner: top?.partner ?? null });
+  try {
+    await chat.say(MESSAGES.afterLead);
+  } catch (err) {
+    if (!(err instanceof Cancelled)) throw err;
+  }
+  if (CONFIG.cta.whatsapp) {
+    const li = document.createElement('li');
+    li.className = 'cta-row';
+    const a = document.createElement('a');
+    a.className = 'btn btn--primary btn--lg';
+    const text = top ? `Olá! Fiz a avaliação da ${CONFIG.brand.name} e o meu caminho foi ${top.visto}.` : `Olá! Fiz a avaliação da ${CONFIG.brand.name}.`;
+    a.href = `https://wa.me/${CONFIG.cta.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = 'Falar com um especialista';
+    a.addEventListener('click', () => track('rumo_cta_click'));
+    li.append(a);
+    chat.append(li);
+  }
 }
 
 // ── Edição pelo lápis ───────────────────────────────────────────

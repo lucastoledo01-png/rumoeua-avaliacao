@@ -247,6 +247,8 @@ body[data-view="flow"] .landing { display: none; }
 .lead-error { min-height: 1.2em; font-size: var(--fs-sm); color: #B4302D; font-weight: 600; }
 .lead-error:empty { min-height: 0; }
 .lead-legal { font-size: var(--fs-xs) !important; color: var(--ink-3) !important; }
+.lead-done { font-size: var(--fs-md) !important; color: var(--navy-900) !important; }
+body[data-stage="done"] .edit-btn { display: none; }
 
 .cta-row { padding-left: 52px; }
 
