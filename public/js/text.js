@@ -16,6 +16,14 @@ export function firstName(nome) {
   return cleanName(nome).split(' ')[0] || '';
 }
 
+const semAcento = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// Como o guia chama a pessoa: "xará" se o primeiro nome for igual ao dele, senão o primeiro nome.
+export function tratamento(nome, guia) {
+  const primeiro = firstName(nome);
+  return primeiro && semAcento(primeiro) === semAcento(firstName(guia)) ? 'xará' : primeiro;
+}
+
 // Troca {chave} pelo valor escapado. Placeholders sem valor ficam como estão.
 export function interpolate(tpl, vars = {}) {
   return String(tpl).replace(/\{(\w+)\}/g, (m, key) =>

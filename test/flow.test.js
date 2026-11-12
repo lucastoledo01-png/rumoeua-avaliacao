@@ -62,3 +62,9 @@ test('depois do nome, o Lucas só cumprimenta e mantém o pulso no botão do rel
   assert.ok(msg.includes('data-onboarding'), 'mantém o gatilho que pulsa o botão Relatório');
   assert.ok(!/relatório/i.test(msg.replace(/<[^>]+>/g, '')), 'não fala do nome entrando no relatório');
 });
+
+test('o cumprimento depois do nome usa o tratamento (xará para quem se chama como o guia)', async () => {
+  const { MESSAGES } = await import('../public/js/script.js');
+  assert.ok(MESSAGES.after.nome[0].startsWith('Prazer, {tratamento}!'));
+  assert.deepEqual(MESSAGES.afterIfReportSeen.nome, ['Prazer, {tratamento}!']);
+});

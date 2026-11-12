@@ -103,7 +103,7 @@ test('total sem ramificações = 23; com empresa + tratado + artes = 29', () => 
 
 test('quem já abriu o relatório: mensagem do nome sem citar o relatório nem disparar o dedinho', () => {
   const msg = MESSAGES.afterIfReportSeen.nome.join(' ');
-  assert.ok(msg.includes('{nome}'));
+  assert.ok(msg.includes('{tratamento}'));
   assert.ok(!msg.includes('relatório'));
   assert.ok(!msg.includes('data-onboarding'));
 });

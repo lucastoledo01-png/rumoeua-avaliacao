@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { escapeHtml, firstName, interpolate, cleanName } from '../public/js/text.js';
+import { escapeHtml, firstName, interpolate, cleanName, tratamento } from '../public/js/text.js';
 
 test('interpolate escapa o nome', () => {
   const out = interpolate('Oi, {nome}', { nome: '<b>Ana</b>' });
@@ -24,4 +24,17 @@ test('firstName apara e pega a 1ª palavra', () => {
 test('cleanName apara, junta espaços e limita a 60 caracteres', () => {
   assert.equal(cleanName('  Ana    Maria  '), 'Ana Maria');
   assert.equal(cleanName('x'.repeat(80)).length, 60);
+});
+
+test('tratamento: quem tem o mesmo nome do guia vira xará', () => {
+  assert.equal(tratamento('Lucas', 'Lucas'), 'xará');
+  assert.equal(tratamento('  lucas toledo ', 'Lucas'), 'xará');
+  assert.equal(tratamento('LÚCAS', 'Lucas'), 'xará');
+});
+
+test('tratamento: os demais nomes continuam pelo primeiro nome', () => {
+  assert.equal(tratamento('Ana Maria', 'Lucas'), 'Ana');
+  assert.equal(tratamento('Lukas', 'Lucas'), 'Lukas');
+  assert.equal(tratamento('Luca', 'Lucas'), 'Luca');
+  assert.equal(tratamento('', 'Lucas'), '');
 });

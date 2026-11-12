@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 import { BLOCKS, QUESTIONS, MESSAGES } from './script.js';
 import { visibleQuestions, buildProfile } from './mapping.js';
 import { computeResults, scoreDeltas, unlockedBadges, computeDiagnosis } from './results.js';
-import { firstName, cleanName } from './text.js';
+import { firstName, cleanName, tratamento } from './text.js';
 import { createChat, Cancelled } from './chat.js';
 import { createReport } from './report.js';
 import { appendLeadCard } from './lead.js';
@@ -39,7 +39,10 @@ const chat = createChat({
   root: $('#chat'),
   avatar: $('#guide-avatar'),
   guideName: CONFIG.guide.name,
-  vars: () => ({ nome: firstName(state.answers.nome ?? state.memo.nome ?? '') }),
+  vars: () => {
+    const nome = state.answers.nome ?? state.memo.nome ?? '';
+    return { nome: firstName(nome), tratamento: tratamento(nome, CONFIG.guide.name) };
+  },
   onEdit: qId => editFrom(qId),
   onTyping: on => {
     document.querySelectorAll('[data-guide-status]').forEach(n => { n.textContent = on ? 'digitando…' : 'online'; });
