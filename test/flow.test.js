@@ -55,3 +55,10 @@ test('botão Relatório só conta marcos: badge nova e fim de bloco', () => {
   assert.equal(milestoneBump({ freshBadges: 0, blockDone: true }), 1);
   assert.equal(milestoneBump({ freshBadges: 1, blockDone: true }), 2);
 });
+
+test('depois do nome, o Lucas só cumprimenta e mantém o pulso no botão do relatório', async () => {
+  const { MESSAGES } = await import('../public/js/script.js');
+  const [msg] = MESSAGES.after.nome;
+  assert.ok(msg.includes('data-onboarding'), 'mantém o gatilho que pulsa o botão Relatório');
+  assert.ok(!/relatório/i.test(msg.replace(/<[^>]+>/g, '')), 'não fala do nome entrando no relatório');
+});
