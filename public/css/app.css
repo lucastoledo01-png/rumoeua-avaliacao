@@ -668,7 +668,10 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
   }
   @keyframes nudge-bounce { 0%, 100% { transform: translateY(0); opacity: .75; } 50% { transform: translateY(-6px); opacity: 1; } }
   @keyframes tab-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); } 50% { box-shadow: 0 0 0 5px rgba(255, 255, 255, .45); } }
-  body[data-view="flow"] .progress__bar { background: #D9FDD3; }
+  /* No cabeçalho verde: trilho claro mostra o quanto falta e a barra branca o quanto já foi.
+     Fica dentro do cabeçalho (bottom 0), sem vazar 1px para o fundo bege da conversa. */
+  body[data-view="flow"] .progress { bottom: 0; height: 4px; background: rgba(255, 255, 255, .22); }
+  body[data-view="flow"] .progress__bar { background: var(--white); box-shadow: 0 0 6px rgba(255, 255, 255, .55); }
 
   .flow { padding: 0 var(--s-4); }
   .layout { grid-template-columns: 1fr; padding-top: 0; }
