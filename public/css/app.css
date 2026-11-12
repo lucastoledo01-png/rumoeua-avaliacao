@@ -699,8 +699,10 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
     bottom: calc(var(--s-3) + env(safe-area-inset-bottom)); gap: 6px;
   }
   .toasts[data-pos="top"] { top: calc(var(--topbar-h) + 10px); }
-  .toasts[data-pos="top"] .toast { animation-name: toast-in-top; }
-  .toasts[data-pos="top"] .toast.is-leaving { animation-name: toast-out-top; }
+  /* A direção vem do toast (data-enter, fixada ao nascer), não da pilha: placeToasts troca o
+     data-pos da pilha para medir, e isso reiniciava a entrada e fazia o aviso piscar. */
+  .toast[data-enter="top"] { animation-name: toast-in-top; }
+  .toast[data-enter="top"].is-leaving { animation-name: toast-out-top; }
   @keyframes toast-in-top { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
   @keyframes toast-out-top { to { opacity: 0; transform: translateY(-16px); } }
   .toast { max-width: none; min-width: 0; padding: 8px 12px; }

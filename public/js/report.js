@@ -210,6 +210,9 @@ export function createReport(root) {
         `<span class="toast__name">${escapeHtml(b.name)}</span><span class="toast__blurb">${escapeHtml(b.blurb)}</span></span>`;
       toastsRoot.append(toast);
       placeToasts();
+      // A direção de entrada/saída fica fixa: medições depois (que trocam o data-pos da pilha)
+      // não podem trocar a animação, senão ela reinicia e o aviso pisca.
+      toast.dataset.enter = toastsRoot.dataset.pos;
       setTimeout(() => {
         toast.classList.add('is-leaving');
         const done = () => { toast.remove(); showing--; pumpToasts(); };
