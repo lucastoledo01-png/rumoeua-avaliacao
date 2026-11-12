@@ -196,6 +196,8 @@ body[data-view="flow"] .landing-info { display: none; }
   display: grid; place-items: center; background: var(--bubble-user); color: var(--sky-ink); font-weight: 700;
 }
 .steps strong { color: var(--ink); font-weight: 600; }
+.landing-info__close { margin-top: 36px; font-size: 1.125rem; font-weight: 600; line-height: 1.4; color: var(--ink); text-wrap: balance; }
+.landing-info__close + .landing-info__cta { margin-top: 14px; }
 .landing-info__cta { margin-top: 32px; width: 100%; }
 .landing__fine { margin-top: 16px; font-size: 13px; color: var(--ink-3); }
 
