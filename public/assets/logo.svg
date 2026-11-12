@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="RumoEUA">
+  <rect width="32" height="32" rx="9" fill="#008069"/>
+  <circle cx="16" cy="16" r="9.5" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+  <path d="M22 10l-4.6 7.4L10 22l4.6-7.4z" fill="#fff" fill-opacity=".45"/>
+  <path d="M22 10l-4.6 7.4-2.8-2.8z" fill="#fff"/>
+</svg>

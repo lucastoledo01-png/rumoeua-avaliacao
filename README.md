@@ -30,7 +30,9 @@ npm test
 | O quê | Onde |
 |---|---|
 | Nome e cargo do guia, marca | `public/js/config.js` |
-| Foto do guia | `public/assets/lucas.jpg` (256×256, recortada no rosto). O `guia.svg` com a letra "L" ficou como ícone da aba |
+| Foto do guia | `public/assets/lucas.jpg` (256×256, recortada no rosto) |
+| Logotipo (bússola) | `public/assets/logo.svg` (ícone da aba) e o SVG dentro de `.brand` no `index.html` |
+| Fundo da conversa | `public/assets/doodles.svg`, padrão próprio usado como máscara (cor em `--chat-doodle`) |
 | WhatsApp do botão final | `cta.whatsapp` em `public/js/config.js`, só dígitos com DDI (ex.: `5511999999999`). Vazio = botão oculto |
 | Perguntas, opções e falas do guia | `public/js/script.js`. Os `value` de formação, profissão, fundos e negócios são as strings exatas que o `calcScore` lê: rode `npm test` depois de mexer |
 | Regras de badges, alertas e diagnóstico | `public/js/results.js` |

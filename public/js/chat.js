@@ -14,6 +14,9 @@ const timing = () => (prefersReduced()
 const ADVANCE_MS = 380;
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const clock = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const TICKS = '<svg class="bubble__ticks" viewBox="0 0 16 11" aria-hidden="true"><path fill="currentColor" d="M11.07.65a.6.6 0 0 1 .1.84L5.9 8.2a.6.6 0 0 1-.9.05L2.03 5.27a.6.6 0 1 1 .85-.85l2.5 2.5L10.23.75a.6.6 0 0 1 .84-.1zm3.9 0a.6.6 0 0 1 .1.84L9.8 8.2a.6.6 0 0 1-.92.04l-.7-.73.84-.86.27.28L14.13.75a.6.6 0 0 1 .84-.1z"/></svg>';
+const meta = (extra = '') => `<span class="bubble__meta">${clock()}${extra}</span>`;
 
 function el(tag, className, html) {
   const node = document.createElement(tag);
@@ -22,7 +25,7 @@ function el(tag, className, html) {
   return node;
 }
 
-export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}), onEdit = () => {} }) {
+export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}), onEdit = () => {}, onTyping = () => {} }) {
   const pane = root.parentElement;
   let epoch = 0;
   let pending = null;     // { reject, cleanup } da pergunta aberta
@@ -81,11 +84,13 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
 
   async function typeFor(ms, my) {
     const typing = addTyping();
+    onTyping(true);
     try {
       await wait(ms);
       check(my);
     } finally {
       typing.remove();
+      onTyping(false);
     }
   }
 
@@ -97,7 +102,7 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
       check(my);
       await typeFor(t.typing, my);
       const li = el('li', 'msg msg--guide');
-      const bubble = el('div', 'bubble', interpolate(html, { ...vars(), ...extra }));
+      const bubble = el('div', 'bubble', interpolate(html, { ...vars(), ...extra }) + meta());
       li.append(bubble);
       root.append(li);
       moveAvatar(bubble);
@@ -112,7 +117,7 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
 
     const li = el('li', 'msg msg--guide msg--question');
     li.dataset.q = q.id;
-    const bubble = el('div', 'bubble', interpolate(q.prompt, vars()));
+    const bubble = el('div', 'bubble', interpolate(q.prompt, vars()) + meta());
     const answer = el('div', 'answer');
     answer.setAttribute('role', 'group');
     answer.setAttribute('aria-label', q.title);
@@ -228,16 +233,18 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     input.setAttribute('aria-label', q.title);
     input.enterKeyHint = 'send';
     if (typeof prev === 'string') input.value = prev;
-    const cont = el('button', 'btn btn--primary answer__continue', 'Continuar');
+    const cont = el('button', 'send-btn',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>');
     cont.type = 'button';
+    cont.setAttribute('aria-label', 'Enviar');
     const valid = () => cleanName(input.value).length >= (q.minLength ?? 1);
     const sync = () => { cont.disabled = !valid(); };
     const go = () => { if (valid()) submit(cleanName(input.value)); };
     input.addEventListener('input', sync);
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     cont.addEventListener('click', go);
-    row.append(input);
-    answer.append(row, cont);
+    row.append(input, cont);
+    answer.append(row);
     sync();
     return input;
   }
@@ -253,7 +260,7 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     edit.setAttribute('aria-label', `Editar resposta${title ? `: ${title}` : ''}`);
     edit.title = 'Editar resposta';
     edit.addEventListener('click', () => onEdit(qId));
-    row.append(edit, el('div', 'bubble', escapeHtml(label)));
+    row.append(edit, el('div', 'bubble', escapeHtml(label) + meta(TICKS)));
     li.append(chips, row);
     root.append(li);
     reveal(li);
@@ -294,10 +301,21 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     placeAvatar();
   }
 
+  // Aviso centralizado, sem "digitando…" (ex.: "Hoje", fim de bloco, privacidade).
+  function system(text, variant = '') {
+    const li = el('li', 'msg msg--system');
+    const pill = el('span', `system-pill${variant ? ` system-pill--${variant}` : ''}`);
+    pill.textContent = text;
+    li.append(pill);
+    root.append(li);
+    reveal(li);
+    return li;
+  }
+
   function append(node) {
     root.append(node);
     reveal(node);
   }
 
-  return { say, ask, addUserBubble, truncateFrom, showChips, append, reveal, cancel };
+  return { say, ask, addUserBubble, truncateFrom, showChips, system, append, reveal, cancel };
 }

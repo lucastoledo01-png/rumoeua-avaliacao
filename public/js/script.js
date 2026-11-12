@@ -265,7 +265,7 @@ export const MESSAGES = {
   intro: [
     'Oi! Eu sou o Lucas, da RumoEUA. 👋',
     'Em uns 8 minutos eu cruzo o seu perfil com os critérios de 7 vistos americanos, de trabalho, talento, negócios e família.',
-    'Enquanto você responde, o relatório ao lado vai se montando. Responda com sinceridade, assim o resultado fica mais útil.',
+    'Enquanto você responde, o seu relatório vai se montando. Responda com sinceridade, assim o resultado fica mais útil.',
   ],
   after: {
     nome: ['Prazer, {nome}! <span data-onboarding></span>Viu o seu nome no relatório? Cada resposta vai preenchendo um pedaço dele.'],
@@ -275,11 +275,11 @@ export const MESSAGES = {
     v_fundos: [],
   },
   blockDone: {
-    perfil: '<strong>Bloco 1 de 5 concluído.</strong> Perfil montado. Agora vamos ao seu reconhecimento profissional.',
-    reconhecimento: '<strong>Bloco 2 de 5 concluído.</strong> Critérios de talento mapeados. Agora, a sua carreira.',
-    carreira: '<strong>Bloco 3 de 5 concluído.</strong> Carreira registrada. Vamos falar de negócios e investimento.',
-    negocios: '<strong>Bloco 4 de 5 concluído.</strong> Falta só um bloco, sobre vínculos e recursos.',
-    vinculos: '<strong>Bloco 5 de 5 concluído.</strong> Tudo respondido!',
+    perfil: 'Perfil montado. Agora vamos ao seu reconhecimento profissional.',
+    reconhecimento: 'Critérios de talento mapeados. Agora, a sua carreira.',
+    carreira: 'Carreira registrada. Vamos falar de negócios e investimento.',
+    negocios: 'Falta só um bloco, sobre vínculos e recursos.',
+    vinculos: 'Tudo respondido!',
   },
   dynamic: {
     firstBadge: 'Primeira conquista desbloqueada! 🏅 Ela fica guardada no painel, na seção Conquistas.',

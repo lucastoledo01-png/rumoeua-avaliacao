@@ -1,6 +1,6 @@
 // Liga tudo: estado da avaliação, laço de perguntas, relatório, lead e analytics.
 import { CONFIG } from './config.js';
-import { QUESTIONS, MESSAGES } from './script.js';
+import { BLOCKS, QUESTIONS, MESSAGES } from './script.js';
 import { visibleQuestions, buildProfile } from './mapping.js';
 import { computeResults, scoreDeltas, unlockedBadges, computeDiagnosis } from './results.js';
 import { firstName, cleanName } from './text.js';
@@ -37,6 +37,9 @@ const chat = createChat({
   guideName: CONFIG.guide.name,
   vars: () => ({ nome: firstName(state.answers.nome ?? state.memo.nome ?? '') }),
   onEdit: qId => editFrom(qId),
+  onTyping: on => {
+    document.querySelectorAll('[data-guide-status]').forEach(n => { n.textContent = on ? 'digitando…' : 'online'; });
+  },
 });
 
 // ── Utilidades ──────────────────────────────────────────────────
@@ -66,8 +69,6 @@ function updateProgress() {
 
 function setPane(pane) {
   body.dataset.pane = pane;
-  document.querySelectorAll('[data-pane-tab]').forEach(btn =>
-    btn.setAttribute('aria-selected', String(btn.dataset.paneTab === pane)));
   if (pane === 'report') {
     report.clearTab();
     window.scrollTo({ top: 0 });
@@ -126,6 +127,8 @@ async function handleAnswer(q, value, index) {
   const visible = visibleQuestions(state.answers);
   const blockQs = visible.filter(x => x.block === q.block);
   if (blockQs[blockQs.length - 1]?.id === q.id && blockQs.every(x => x.id in state.answers)) {
+    const n = BLOCKS.findIndex(b => b.id === q.block) + 1;
+    chat.system(`Bloco ${n} de ${BLOCKS.length} concluído`);
     await chat.say([MESSAGES.blockDone[q.block]]);
   }
 }
@@ -287,6 +290,8 @@ async function start() {
   report.update(state.results, state.badges);
   updateProgress();
   const my = runId;
+  chat.system('Hoje');
+  chat.system('🔒 Suas respostas ficam só neste aparelho até você enviar o seu contato, no fim.', 'notice');
   try {
     await chat.say(MESSAGES.intro);
   } catch (err) {
