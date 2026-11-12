@@ -1,28 +1,31 @@
+/* Paleta "WhatsApp" (escolhida em 2026-11-12): painel verde-petróleo escuro, destaque verde-água,
+   balão do usuário verde-claro e conversa sobre papel bege com desenhos.
+   Os nomes navy-* / sky-* ficaram da primeira versão: navy = painel escuro, sky = destaque. */
 :root {
   /* Superfícies claras */
-  --paper: oklch(97% .012 85);
-  --paper-2: oklch(94.5% .016 85);
-  --line: oklch(89% .018 85);
+  --paper: #F0F2F5;
+  --paper-2: #E9EDEF;
+  --line: #D1D7DB;
   --white: #fff;
 
   /* Texto */
-  --ink: #0A1A2F;
-  --ink-2: #34465F;
-  --ink-3: #66758B;
+  --ink: #111B21;
+  --ink-2: #3B4A54;
+  --ink-3: #667781;
 
   /* Painel do relatório */
-  --navy-900: #081A33;
-  --navy-800: #0D2547;
-  --navy-700: #13325E;
-  --navy-line: #1E4577;
-  --on-dark: #EAF3FF;
-  --on-dark-2: #A9BEDA;
-  --on-dark-3: #7189AB;
+  --navy-900: #0B141A;
+  --navy-800: #111B21;
+  --navy-700: #202C33;
+  --navy-line: #2A3942;
+  --on-dark: #E9EDEF;
+  --on-dark-2: #AEBAC1;
+  --on-dark-3: #8696A0;
 
   /* Destaque */
-  --sky: #7CC4FF;
-  --sky-soft: #DDEFFF;
-  --sky-ink: #0B4A80;
+  --sky: #00A884;
+  --sky-soft: #D9FDD3;
+  --sky-ink: #008069;
 
   /* Selos (getClass) */
   --seal-forte: #4FD69C;
@@ -61,6 +64,12 @@
 
   /* Movimento */
   --ease: cubic-bezier(.22, 1, .36, 1);
+
+  /* Conversa */
+  --bubble-user: #D9FDD3;
+  --bubble-user-ink: #111B21;
+  --chat-bg: #EFEAE2;
+  --chat-doodle: rgba(17, 27, 33, .08);
 
   /* Layout */
   --topbar-h: 64px;

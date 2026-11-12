@@ -80,7 +80,7 @@ body[data-view="flow"] .landing { display: none; }
 .btn--ghost { background: transparent; color: var(--ink-2); border: 1px solid var(--line); }
 .btn--ghost:hover { background: var(--white); }
 .btn--sky { background: var(--sky); color: var(--navy-900); }
-.btn--sky:not(:disabled):hover { background: #9AD2FF; }
+.btn--sky:not(:disabled):hover { background: color-mix(in oklch, var(--sky) 80%, white); }
 
 .spinner {
   width: 16px; height: 16px; border-radius: 50%;
@@ -132,7 +132,7 @@ body[data-view="flow"] .landing { display: none; }
 .chat { display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: 30vh; }
 
 .guide-avatar {
-  position: absolute; left: 0; top: 0; z-index: 2;
+  position: absolute; left: var(--chat-pad, 0px); top: 0; z-index: 2;
   width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
   box-shadow: 0 0 0 3px var(--paper);
   transform: translateY(var(--avatar-y, 0px));
@@ -152,7 +152,7 @@ body[data-view="flow"] .landing { display: none; }
 .msg--guide .bubble strong { color: var(--navy-900); }
 .msg--user .bubble-row { display: flex; align-items: center; gap: var(--s-2); max-width: 100%; }
 .msg--user .bubble {
-  background: var(--sky-soft); color: var(--navy-900); font-weight: 600;
+  background: var(--bubble-user); color: var(--bubble-user-ink); font-weight: 600;
   border-radius: 18px 18px 4px 18px;
 }
 .edit-btn {
@@ -252,6 +252,24 @@ body[data-stage="done"] .edit-btn { display: none; }
 body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 
 .cta-row { padding-left: 52px; }
+
+/* Fundo da conversa: papel bege com desenhos próprios (viagem e imigração) */
+.chat-pane {
+  --chat-pad: 16px;
+  isolation: isolate;
+  background-color: var(--chat-bg);
+  border-radius: var(--r-lg);
+  padding: 20px var(--chat-pad) 0;
+  min-height: calc(100vh - var(--topbar-h) - 48px);
+  max-width: 720px;
+}
+.chat-pane::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-color: var(--chat-doodle);
+  -webkit-mask: url(/assets/doodles.svg) 0 0 / 260px 260px repeat;
+  mask: url(/assets/doodles.svg) 0 0 / 260px 260px repeat;
+}
+.guide-avatar { box-shadow: 0 0 0 3px var(--chat-bg); }
 
 /* ───────────────────────── Relatório (painel escuro) ───────────────────────── */
 .report {
@@ -479,6 +497,13 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
   .chat { padding-bottom: 18vh; }
   .msg--user { padding-left: 8%; }
   .options--grid { grid-template-columns: 1fr; }
+  .chat-pane {
+    --chat-pad: 12px;
+    margin: 0 calc(-1 * var(--s-4)); width: auto; max-width: none;
+    border-radius: 0; padding-top: 16px;
+    min-height: calc(100vh - var(--topbar-h) - 57px);
+  }
+  .layout { padding-top: 0; }
   .toasts { left: var(--s-3); right: var(--s-3); bottom: var(--s-3); gap: 6px; }
   .toasts[data-pos="top"] { top: calc(var(--topbar-h) + 66px); } /* abaixo das abas */
   .toast { max-width: none; min-width: 0; padding: 8px 12px; }

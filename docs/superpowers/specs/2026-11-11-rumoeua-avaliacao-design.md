@@ -265,18 +265,19 @@ Tudo é recalculado a cada resposta.
 
 A estrutura e o movimento seguem a FSM. A identidade é própria.
 
-**Cores:**
-- Página: papel quente `oklch(97% .012 85)`.
-- Texto: azul-marinho quase preto.
-- Painel do relatório: azul-marinho (`#081A33`, `#0D2547`, `#13325E`, linhas `#1E4577`).
-- Destaque: azul-céu `#7CC4FF`, usado no card "Seu caminho", na tagline e no botão primário sobre o escuro.
-- Cores dos selos: Perfil Forte, menta `#4FD69C`; Moderado, céu `#7CC4FF`; Em desenvolvimento, âmbar `#F4B740`; Incompatível, coral `#F0605D`.
+**Cores** (paleta "WhatsApp", escolhida em 2026-11-12 depois de testar 4 opções):
+- Página: cinza-claro `#F0F2F5`.
+- Texto: `#111B21`.
+- Painel do relatório: verde-petróleo escuro (`#0B141A`, `#111B21`, `#202C33`, linhas `#2A3942`).
+- Destaque: verde-água `#00A884`, usado no card "Seu caminho", na tagline e no radar.
+- Conversa: papel bege `#EFEAE2` com um padrão próprio de desenhos (aviões, passaportes, malas, pinos de mapa), balão do usuário verde-claro `#D9FDD3`, balão do guia branco.
+- Cores dos selos (não mudaram): Perfil Forte, menta `#4FD69C`; Moderado, céu `#7CC4FF`; Em desenvolvimento, âmbar `#F4B740`; Incompatível, coral `#F0605D`.
 
 **Tipografia:** Plus Jakarta Sans (400–800) e JetBrains Mono nos sobretítulos, ambas do Google Fonts.
 
 **Componentes:**
 - Bolha do guia: branca, com raio `14 14 14 2`.
-- Bolha do usuário: azul-céu claro, com raio `18 18 4 18`.
+- Bolha do usuário: verde-claro, com raio `18 18 4 18`.
 - Opções: botões brancos de largura total, com raio 14. A opção marcada fica com fundo azul-marinho.
 - CTA: pill azul-marinho.
 
