@@ -1,0 +1,301 @@
+// Motor do chat: ritmo de "digitando…", avatar flutuante, perguntas, edição pelo lápis.
+// Toda operação assíncrona pode ser cancelada por truncateFrom(): as promessas pendentes
+// rejeitam com Cancelled e quem chamou (app.js) simplesmente para.
+import { interpolate, escapeHtml, cleanName } from './text.js';
+
+export class Cancelled extends Error {
+  constructor() { super('cancelled'); this.name = 'Cancelled'; }
+}
+
+const prefersReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const timing = () => (prefersReduced()
+  ? { pause: 120, typing: 280, question: 400 }
+  : { pause: 500, typing: 900, question: 1200 });
+const ADVANCE_MS = 380;
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function el(tag, className, html) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (html !== undefined) node.innerHTML = html;
+  return node;
+}
+
+export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}), onEdit = () => {} }) {
+  const pane = root.parentElement;
+  let epoch = 0;
+  let pending = null;     // { reject, cleanup } da pergunta aberta
+  let lastGuideBubble = null;
+
+  const check = my => { if (my !== epoch) throw new Cancelled(); };
+
+  // ── Avatar ────────────────────────────────────────────────────
+  function placeAvatar() {
+    if (!avatar || !lastGuideBubble?.isConnected) return;
+    const paneTop = pane.getBoundingClientRect().top;
+    const b = lastGuideBubble.getBoundingClientRect();
+    if (!b.height) return; // painel oculto (aba Resultado no celular)
+    const y = Math.max(0, b.bottom - paneTop - avatar.offsetHeight);
+    avatar.style.setProperty('--avatar-y', `${y}px`);
+  }
+  function moveAvatar(bubble) {
+    lastGuideBubble = bubble;
+    if (avatar) avatar.hidden = false;
+    placeAvatar();
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(placeAvatar).observe(root);
+
+  // ── Rolagem ───────────────────────────────────────────────────
+  function stickyTop() {
+    const bar = document.querySelector('.topbar');
+    const tabs = document.getElementById('tabs');
+    const tabsH = tabs && getComputedStyle(tabs).display !== 'none' ? tabs.offsetHeight : 0;
+    return (bar?.offsetHeight ?? 0) + tabsH;
+  }
+  function reveal(node) {
+    if (!node?.isConnected || !node.offsetParent) return;
+    const r = node.getBoundingClientRect();
+    const top = stickyTop() + 8;
+    const bottom = window.innerHeight - 16;
+    let dy = 0;
+    if (r.bottom > bottom) dy = r.bottom - bottom;
+    if (r.top - dy < top) dy = r.top - top;
+    if (Math.abs(dy) > 1) window.scrollBy({ top: dy, behavior: prefersReduced() ? 'auto' : 'smooth' });
+  }
+
+  // ── Mensagens do guia ─────────────────────────────────────────
+  function addTyping() {
+    const li = el('li', 'msg msg--guide msg--typing');
+    const bubble = el('div', 'bubble typing',
+      `<span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>` +
+      `<span class="sr-only">${escapeHtml(guideName)} está digitando</span>`);
+    li.append(bubble);
+    root.append(li);
+    moveAvatar(bubble);
+    reveal(li);
+    return li;
+  }
+
+  async function typeFor(ms, my) {
+    const typing = addTyping();
+    try {
+      await wait(ms);
+      check(my);
+    } finally {
+      typing.remove();
+    }
+  }
+
+  async function say(htmls, extra = {}) {
+    const my = epoch;
+    const t = timing();
+    for (const html of htmls) {
+      await wait(t.pause);
+      check(my);
+      await typeFor(t.typing, my);
+      const li = el('li', 'msg msg--guide');
+      const bubble = el('div', 'bubble', interpolate(html, { ...vars(), ...extra }));
+      li.append(bubble);
+      root.append(li);
+      moveAvatar(bubble);
+      reveal(li);
+    }
+  }
+
+  // ── Perguntas ─────────────────────────────────────────────────
+  async function ask(q, prev) {
+    const my = epoch;
+    await typeFor(timing().question, my);
+
+    const li = el('li', 'msg msg--guide msg--question');
+    li.dataset.q = q.id;
+    const bubble = el('div', 'bubble', interpolate(q.prompt, vars()));
+    const answer = el('div', 'answer');
+    answer.setAttribute('role', 'group');
+    answer.setAttribute('aria-label', q.title);
+    li.append(bubble, answer);
+    root.append(li);
+    moveAvatar(bubble);
+
+    return new Promise((resolve, reject) => {
+      let timer = null;
+      let done = false;
+      const onKey = e => {
+        if (done || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.target.closest?.('input, textarea, select')) return;
+        if (!/^[1-9]$/.test(e.key)) return;
+        const btn = answer.querySelectorAll('.option')[Number(e.key) - 1];
+        if (btn) { e.preventDefault(); btn.click(); btn.focus({ preventScroll: true }); }
+      };
+      const cleanup = () => {
+        done = true;
+        clearTimeout(timer);
+        document.removeEventListener('keydown', onKey);
+      };
+      const submit = value => {
+        if (done) return;
+        cleanup();
+        pending = null;
+        answer.setAttribute('aria-disabled', 'true');
+        answer.remove();
+        resolve(value);
+      };
+      pending = { reject, cleanup };
+      document.addEventListener('keydown', onKey);
+
+      let focusTarget;
+      if (q.type === 'text') focusTarget = buildText(q, prev, answer, submit);
+      else if (q.type === 'multi') focusTarget = buildMulti(q, prev, answer, submit);
+      else focusTarget = buildSingle(q, prev, answer, value => {
+        clearTimeout(timer);
+        timer = setTimeout(() => submit(value), ADVANCE_MS);
+      });
+
+      focusTarget?.focus({ preventScroll: true });
+      reveal(li);
+    });
+  }
+
+  function optionButton(o, i, multi) {
+    const btn = el('button', `option${multi ? ' option--multi' : ''}`,
+      `<span class="option__key" aria-hidden="true">${i < 9 ? i + 1 : ''}</span>` +
+      `<span class="option__label">${escapeHtml(o.label)}</span>` +
+      (multi ? '<span class="option__check" aria-hidden="true">✓</span>' : ''));
+    btn.type = 'button';
+    btn.dataset.value = o.value;
+    btn.setAttribute('aria-pressed', 'false');
+    return btn;
+  }
+
+  function buildSingle(q, prev, answer, choose) {
+    const wrap = el('div', `options${q.layout === 'grid' ? ' options--grid' : ''}`);
+    const buttons = q.options.map((o, i) => {
+      const btn = optionButton(o, i, false);
+      if (o.value === prev) btn.setAttribute('aria-pressed', 'true');
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        choose(o.value);
+      });
+      return btn;
+    });
+    wrap.append(...buttons);
+    answer.append(wrap);
+    return buttons.find(b => b.getAttribute('aria-pressed') === 'true') ?? buttons[0];
+  }
+
+  function buildMulti(q, prev, answer, submit) {
+    const selected = new Set(Array.isArray(prev) ? prev : []);
+    const wrap = el('div', 'options');
+    const cont = el('button', 'btn btn--primary answer__continue', 'Continuar');
+    cont.type = 'button';
+    const buttons = q.options.map((o, i) => {
+      const btn = optionButton(o, i, true);
+      btn.addEventListener('click', () => {
+        if (selected.has(o.value)) selected.delete(o.value);
+        else {
+          // "Nenhum" é exclusivo: marcar ele limpa os outros, e vice-versa.
+          if (o.exclusive) selected.clear();
+          else q.options.filter(x => x.exclusive).forEach(x => selected.delete(x.value));
+          selected.add(o.value);
+        }
+        sync();
+      });
+      return btn;
+    });
+    const sync = () => {
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(selected.has(b.dataset.value))));
+      cont.disabled = selected.size === 0;
+    };
+    cont.addEventListener('click', () => {
+      if (selected.size) submit(q.options.map(o => o.value).filter(v => selected.has(v)));
+    });
+    wrap.append(...buttons);
+    answer.append(wrap, cont);
+    sync();
+    return buttons[0];
+  }
+
+  function buildText(q, prev, answer, submit) {
+    const row = el('div', 'text-answer');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = q.maxLength ?? 60;
+    input.placeholder = q.placeholder ?? '';
+    input.autocomplete = q.id === 'nome' ? 'given-name' : 'off';
+    input.setAttribute('aria-label', q.title);
+    input.enterKeyHint = 'send';
+    if (typeof prev === 'string') input.value = prev;
+    const cont = el('button', 'btn btn--primary answer__continue', 'Continuar');
+    cont.type = 'button';
+    const valid = () => cleanName(input.value).length >= (q.minLength ?? 1);
+    const sync = () => { cont.disabled = !valid(); };
+    const go = () => { if (valid()) submit(cleanName(input.value)); };
+    input.addEventListener('input', sync);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    cont.addEventListener('click', go);
+    row.append(input);
+    answer.append(row, cont);
+    sync();
+    return input;
+  }
+
+  // ── Resposta do usuário ───────────────────────────────────────
+  function addUserBubble(qId, label, title = '') {
+    const li = el('li', 'msg msg--user');
+    li.dataset.answer = qId;
+    const chips = el('div', 'chips');
+    const row = el('div', 'bubble-row');
+    const edit = el('button', 'edit-btn', '<span aria-hidden="true">✎</span>');
+    edit.type = 'button';
+    edit.setAttribute('aria-label', `Editar resposta${title ? `: ${title}` : ''}`);
+    edit.title = 'Editar resposta';
+    edit.addEventListener('click', () => onEdit(qId));
+    row.append(edit, el('div', 'bubble', escapeHtml(label)));
+    li.append(chips, row);
+    root.append(li);
+    reveal(li);
+    return li;
+  }
+
+  function showChips(texts) {
+    const all = root.querySelectorAll('.msg--user .chips');
+    const holder = all[all.length - 1];
+    if (!holder || !texts.length) return;
+    for (const text of texts) {
+      const chip = el('span', 'delta-chip');
+      chip.textContent = text;
+      chip.addEventListener('animationend', () => chip.remove());
+      setTimeout(() => chip.remove(), 2600);
+      holder.append(chip);
+    }
+  }
+
+  // ── Cancelar / editar ─────────────────────────────────────────
+  function cancel() {
+    epoch++;
+    if (pending) {
+      const { reject, cleanup } = pending;
+      pending = null;
+      cleanup();
+      reject(new Cancelled());
+    }
+  }
+
+  function truncateFrom(qId) {
+    cancel();
+    const start = root.querySelector(`[data-q="${CSS.escape(qId)}"]`);
+    for (let n = start; n;) { const next = n.nextElementSibling; n.remove(); n = next; }
+    root.querySelectorAll('.msg--typing').forEach(n => n.remove());
+    const bubbles = root.querySelectorAll('.msg--guide .bubble');
+    lastGuideBubble = bubbles[bubbles.length - 1] ?? null;
+    placeAvatar();
+  }
+
+  function append(node) {
+    root.append(node);
+    reveal(node);
+  }
+
+  return { say, ask, addUserBubble, truncateFrom, showChips, append, reveal, cancel };
+}

@@ -1,0 +1,219 @@
+// Liga tudo: estado da avaliação, laço de perguntas, relatório, lead e analytics.
+import { CONFIG } from './config.js';
+import { QUESTIONS, MESSAGES } from './script.js';
+import { visibleQuestions } from './mapping.js';
+import { computeResults, scoreDeltas, unlockedBadges } from './results.js';
+import { firstName, cleanName } from './text.js';
+import { createChat, Cancelled } from './chat.js';
+import { track } from './analytics.js';
+
+const $ = sel => document.querySelector(sel);
+const body = document.body;
+
+// Relatório: substituído pelo createReport (report.js) na Tarefa 8.
+const report = {
+  setField() {}, update() {}, showDelta() {}, unlockBadge() {}, revealPath() {}, resetPath() {},
+  setDiagnosis() {}, unlockDiagnosis() {}, onboarding() {}, bumpTab() {}, clearTab() {},
+};
+
+const state = {
+  answers: {},
+  memo: {},                  // respostas antigas, para pré-marcar depois de uma edição
+  results: computeResults({}),
+  badges: [],
+  seenBadges: new Set(),     // badges que já ganharam toast (não repete depois de editar)
+  firedDynamic: new Set(),
+  stage: 'flow',
+};
+let runId = 0;
+
+const SHORT = { 'EB-2 NIW': 'NIW', 'Family Based': 'FAMILY' };
+const shortName = visto => SHORT[visto] ?? visto;
+const FIELD_OF = { nome: 'nome', objetivo: 'objetivo', profissao: 'profissao', formacao: 'formacao' };
+
+const chat = createChat({
+  root: $('#chat'),
+  avatar: $('#guide-avatar'),
+  guideName: CONFIG.guide.name,
+  vars: () => ({ nome: firstName(state.answers.nome ?? state.memo.nome ?? '') }),
+  onEdit: qId => editFrom(qId),
+});
+
+// ── Utilidades ──────────────────────────────────────────────────
+function labelFor(q, value) {
+  if (q.type === 'text') return cleanName(value);
+  const label = v => q.options.find(o => o.value === v)?.label ?? v;
+  return Array.isArray(value) ? value.map(label).join(', ') : label(value);
+}
+
+function setStage(stage) {
+  state.stage = stage;
+  body.dataset.stage = stage;
+}
+
+// Barra de progresso: as 10 primeiras respostas pesam 2, as seguintes 1,2 (anda mais rápido no começo).
+const weight = k => 2 * Math.min(k, 10) + 1.2 * Math.max(k - 10, 0);
+function setProgress(pct) {
+  const bar = $('#progress');
+  bar.querySelector('.progress__bar').style.width = `${pct}%`;
+  bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+}
+function updateProgress() {
+  const visible = visibleQuestions(state.answers);
+  const answered = visible.filter(q => q.id in state.answers).length;
+  setProgress((85 * weight(answered)) / weight(visible.length));
+}
+
+function setPane(pane) {
+  body.dataset.pane = pane;
+  document.querySelectorAll('[data-pane-tab]').forEach(btn =>
+    btn.setAttribute('aria-selected', String(btn.dataset.paneTab === pane)));
+  if (pane === 'report') report.clearTab();
+  window.scrollTo({ top: 0 });
+}
+
+// ── Cada resposta ───────────────────────────────────────────────
+async function handleAnswer(q, value, index) {
+  state.answers[q.id] = value;
+  delete state.memo[q.id];
+
+  // 1. recalcula
+  const prev = state.results;
+  state.results = computeResults(state.answers);
+  const deltas = scoreDeltas(prev.visas, state.results.visas);
+  state.badges = unlockedBadges(state.answers, state.results);
+  const fresh = state.badges.filter(id => !state.seenBadges.has(id));
+  fresh.forEach(id => state.seenBadges.add(id));
+
+  // 2. relatório
+  if (FIELD_OF[q.id]) report.setField(FIELD_OF[q.id], labelFor(q, value));
+  report.update(state.results, state.badges);
+
+  // 3. chips "+N VISTO"
+  chat.showChips(deltas.map(d => `+${d.delta} ${shortName(d.visto)}`));
+  deltas.forEach(d => report.showDelta(d.visto, d.delta));
+
+  // 4. toasts das badges novas
+  fresh.forEach(id => report.unlockBadge(id));
+  if (deltas.length || fresh.length || FIELD_OF[q.id]) report.bumpTab(fresh.length + deltas.length || 1);
+
+  updateProgress();
+
+  // 6. analytics (antes das mensagens, que podem ser canceladas por uma edição)
+  track('rumo_step', { index, question_id: q.id, block: q.block });
+  fresh.forEach(id => track('rumo_badge', { badge_id: id }));
+
+  // 5. mensagens: depois da pergunta, dinâmicas e fim de bloco
+  const msgs = [...(MESSAGES.after[q.id] ?? [])];
+  await chat.say(msgs);
+  if (msgs.some(m => m.includes('data-onboarding'))) report.onboarding();
+  await sayDynamic();
+  const visible = visibleQuestions(state.answers);
+  const blockQs = visible.filter(x => x.block === q.block);
+  if (blockQs[blockQs.length - 1]?.id === q.id && blockQs.every(x => x.id in state.answers)) {
+    await chat.say([MESSAGES.blockDone[q.block]]);
+  }
+}
+
+async function sayDynamic() {
+  const once = async (key, cond, extra) => {
+    if (state.firedDynamic.has(key) || !cond) return;
+    state.firedDynamic.add(key);
+    await chat.say([MESSAGES.dynamic[key]], extra);
+  };
+  const n = state.badges.length;
+  await once('firstBadge', n >= 1);
+  await once('fiveBadges', n >= 5, { n });
+  const visible = visibleQuestions(state.answers);
+  const answered = visible.filter(q => q.id in state.answers).length;
+  await once('halfway', answered >= Math.ceil(visible.length / 2) && answered < visible.length);
+  const strong = state.results.visas.find(v => v.applicable && v.score >= 70);
+  await once('strongVisa', Boolean(strong), { visto: strong?.visto ?? '' });
+}
+
+// ── Laço principal ──────────────────────────────────────────────
+async function run() {
+  const my = ++runId;
+  try {
+    for (;;) {
+      const next = visibleQuestions(state.answers).find(q => !(q.id in state.answers));
+      if (!next) break;
+      const prev = state.answers[next.id] ?? state.memo[next.id];
+      const value = await chat.ask(next, prev);
+      if (my !== runId) return;
+      chat.addUserBubble(next.id, labelFor(next, value), next.title);
+      const index = visibleQuestions({ ...state.answers, [next.id]: value }).findIndex(q => q.id === next.id) + 1;
+      await handleAnswer(next, value, index);
+      if (my !== runId) return;
+    }
+    await finish(my);
+  } catch (err) {
+    if (!(err instanceof Cancelled)) throw err;
+  }
+}
+
+async function finish(my) {
+  setStage('reveal');
+  report.revealPath(state.results.top);
+  track('rumo_path_reveal', { visto: state.results.top?.visto ?? null, label: state.results.top?.label ?? null });
+  await chat.say(MESSAGES.beforeLead);
+  if (my !== runId) return;
+  onFinish();
+}
+
+// Tarefa 9: card de lead.
+function onFinish() {
+  setStage('lead');
+  setProgress(92);
+}
+
+// ── Edição pelo lápis ───────────────────────────────────────────
+function editFrom(qId) {
+  if (state.stage === 'done') return;
+  runId++;
+  chat.truncateFrom(qId);
+  const idx = QUESTIONS.findIndex(q => q.id === qId);
+  for (const q of QUESTIONS.slice(idx)) {
+    if (q.id in state.answers) {
+      state.memo[q.id] = state.answers[q.id];
+      delete state.answers[q.id];
+      if (FIELD_OF[q.id]) report.setField(FIELD_OF[q.id], '—');
+    }
+  }
+  state.results = computeResults(state.answers);
+  state.badges = unlockedBadges(state.answers, state.results);
+  report.update(state.results, state.badges);
+  if (state.stage !== 'flow') { setStage('flow'); report.resetPath(); }
+  updateProgress();
+  run();
+}
+
+// ── Início ──────────────────────────────────────────────────────
+async function start() {
+  body.dataset.view = 'flow';
+  window.scrollTo({ top: 0 });
+  track('rumo_start');
+  report.update(state.results, state.badges);
+  updateProgress();
+  const my = runId;
+  try {
+    await chat.say(MESSAGES.intro);
+  } catch (err) {
+    if (!(err instanceof Cancelled)) throw err;
+    return;
+  }
+  if (my === runId) run();
+}
+
+function initStatic() {
+  document.querySelectorAll('[data-guide-name]').forEach(n => { n.textContent = CONFIG.guide.name; });
+  document.querySelectorAll('[data-guide-role]').forEach(n => { n.textContent = CONFIG.guide.role; });
+  document.querySelectorAll('[data-guide-photo], #guide-avatar').forEach(img => { img.src = CONFIG.guide.photo; });
+  const date = $('[data-report-date]');
+  if (date) date.textContent = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date());
+  document.querySelectorAll('[data-pane-tab]').forEach(btn =>
+    btn.addEventListener('click', () => setPane(btn.dataset.paneTab)));
+  $('[data-action="start"]').addEventListener('click', start, { once: true });
+}
+
+initStatic();
