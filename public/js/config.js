@@ -1,8 +1,8 @@
-// Configuração editável da marca. A foto do guia é public/assets/lucas.jpg (256×256)
+// Configuração editável da marca. A foto do guia é public/assets/lucas-2.jpg (256×256)
 // (ou aponte guide.photo para um .jpg/.png) e preencha cta.whatsapp só com dígitos,
 // com DDI, ex.: '5511999999999'. Vazio = botão do WhatsApp oculto.
 export const CONFIG = {
   brand: { name: 'RumoEUA' },
-  guide: { name: 'Lucas', role: 'Guia RumoEUA', photo: '/assets/lucas.jpg' },
+  guide: { name: 'Lucas', role: 'Guia RumoEUA', photo: '/assets/lucas-2.jpg' },
   cta: { whatsapp: '' },
 };
