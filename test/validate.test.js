@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizePhone, isValidPhone, maskPhone, isValidEmail } from '../public/js/validate.js';
+import { normalizePhone, isValidPhone, maskPhone, isValidEmail, formatWhatsapp } from '../public/js/validate.js';
 
 test('normalizePhone tira +55, espaços e traços no BR', () => {
   assert.equal(normalizePhone('+55 (11) 98765-4321', 'BR'), '11987654321');
@@ -43,4 +43,9 @@ test('isValidEmail', () => {
   assert.equal(isValidEmail('a@b'), false);
   assert.equal(isValidEmail(' a@b.co'), false);
   assert.equal(isValidEmail(''), false);
+});
+
+test('formatWhatsapp mostra o número legível na bolha do contato', () => {
+  assert.equal(formatWhatsapp('+5511987654321'), '+55 (11) 98765-4321');
+  assert.equal(formatWhatsapp('+14155550123'), '+1 (415) 555-0123');
 });

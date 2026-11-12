@@ -250,17 +250,20 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
   }
 
   // ── Resposta do usuário ───────────────────────────────────────
-  function addUserBubble(qId, label, title = '') {
+  function addUserBubble(qId, label, title = '', { editable = true } = {}) {
     const li = el('li', 'msg msg--user');
     li.dataset.answer = qId;
     const chips = el('div', 'chips');
     const row = el('div', 'bubble-row');
-    const edit = el('button', 'edit-btn', '<span aria-hidden="true">✎</span>');
-    edit.type = 'button';
-    edit.setAttribute('aria-label', `Editar resposta${title ? `: ${title}` : ''}`);
-    edit.title = 'Editar resposta';
-    edit.addEventListener('click', () => onEdit(qId));
-    row.append(edit, el('div', 'bubble', escapeHtml(label) + meta(TICKS)));
+    if (editable) {
+      const edit = el('button', 'edit-btn', '<span aria-hidden="true">✎</span>');
+      edit.type = 'button';
+      edit.setAttribute('aria-label', `Editar resposta${title ? `: ${title}` : ''}`);
+      edit.title = 'Editar resposta';
+      edit.addEventListener('click', () => onEdit(qId));
+      row.append(edit);
+    }
+    row.append(el('div', 'bubble', escapeHtml(label) + meta(TICKS)));
     li.append(chips, row);
     root.append(li);
     reveal(li);
@@ -301,6 +304,63 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     placeAvatar();
   }
 
+  // Card de escolha sem pergunta (ex.: "Ver meu resultado", fim da conversa). A escolha
+  // vira bolha da pessoa (quem chamou adiciona) e o card some. Opções com href viram
+  // links: abrem no próprio toque, sem bloqueio de pop-up no iPhone.
+  function choose(options, { id = 'choice', label = 'Escolha uma opção' } = {}) {
+    const li = el('li', 'msg msg--guide msg--choice');
+    li.dataset.q = id;
+    const answer = el('div', 'answer');
+    answer.setAttribute('role', 'group');
+    answer.setAttribute('aria-label', label);
+    const wrap = el('div', 'options');
+    answer.append(wrap);
+    li.append(answer);
+    root.append(li);
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const submit = value => {
+        if (done) return;
+        done = true;
+        pending = null;
+        li.remove();
+        resolve(value);
+      };
+      pending = { reject, cleanup: () => { done = true; } };
+      const nodes = options.map(o => {
+        const node = el(o.href ? 'a' : 'button', 'option option--cta', `<span class="option__label">${escapeHtml(o.label)}</span>`);
+        if (o.href) { node.href = o.href; node.target = '_blank'; node.rel = 'noopener'; } else node.type = 'button';
+        node.addEventListener('click', () => submit(o.value));
+        return node;
+      });
+      wrap.append(...nodes);
+      nodes[0]?.focus({ preventScroll: true });
+      reveal(li);
+    });
+  }
+
+  // Bolha de "análise": frases que trocam durante totalMs. Some no fim.
+  async function analyze(phrases, totalMs) {
+    const my = epoch;
+    const li = el('li', 'msg msg--guide msg--analysis');
+    const bubble = el('div', 'bubble analysis', '<span class="analysis__spinner" aria-hidden="true"></span><span class="analysis__text"></span>');
+    li.append(bubble);
+    root.append(li);
+    moveAvatar(bubble);
+    reveal(li);
+    const text = bubble.querySelector('.analysis__text');
+    const step = totalMs / phrases.length;
+    try {
+      for (const phrase of phrases) {
+        text.textContent = phrase;
+        await wait(step);
+        check(my);
+      }
+    } finally {
+      li.remove();
+    }
+  }
+
   // Aviso centralizado, sem "digitando…" (ex.: "Hoje", fim de bloco, privacidade).
   function system(text, variant = '') {
     const li = el('li', 'msg msg--system');
@@ -317,5 +377,5 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     reveal(node);
   }
 
-  return { say, ask, addUserBubble, truncateFrom, showChips, system, append, reveal, cancel };
+  return { say, ask, choose, analyze, addUserBubble, truncateFrom, showChips, system, append, reveal, cancel };
 }

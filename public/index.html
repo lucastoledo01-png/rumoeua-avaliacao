@@ -9,6 +9,20 @@
   <meta name="theme-color" content="#008069">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="modulepreload" href="/js/app.js">
+  <link rel="modulepreload" href="/js/config.js">
+  <link rel="modulepreload" href="/js/script.js">
+  <link rel="modulepreload" href="/js/mapping.js">
+  <link rel="modulepreload" href="/js/results.js">
+  <link rel="modulepreload" href="/js/scoring.js">
+  <link rel="modulepreload" href="/js/text.js">
+  <link rel="modulepreload" href="/js/chat.js">
+  <link rel="modulepreload" href="/js/report.js">
+  <link rel="modulepreload" href="/js/layout.js">
+  <link rel="modulepreload" href="/js/lead.js">
+  <link rel="modulepreload" href="/js/validate.js">
+  <link rel="modulepreload" href="/js/flow.js">
+  <link rel="modulepreload" href="/js/analytics.js">
 </head>
 <body data-view="intro" data-stage="flow" data-pane="chat">
   <a class="skip-link" href="#main">Pular para o conteúdo</a>
@@ -27,7 +41,7 @@
 
       <!-- Cabeçalho da conversa (só durante a avaliação) -->
       <div class="chathead" data-flow-only>
-        <button type="button" class="chathead__back" data-pane-tab="chat" aria-label="Voltar para a conversa">
+        <button type="button" class="chathead__back" data-pane-tab="chat" aria-controls="chat-pane" aria-label="Voltar para a conversa">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
         </button>
         <img class="chathead__avatar" src="/assets/lucas.jpg" alt="" width="40" height="40" data-guide-photo>
@@ -35,7 +49,7 @@
           <strong data-guide-name>Lucas</strong>
           <span class="chathead__status" data-guide-status>online</span>
         </span>
-        <button type="button" class="chathead__report" data-pane-tab="report" aria-label="Ver o seu relatório">
+        <button type="button" class="chathead__report" data-pane-tab="report" aria-controls="report" aria-label="Ver o seu relatório">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9 M10 19V5 M15 19v-7 M20 19v-4"/></svg>
           <span>Relatório</span>
           <span id="tab-badge" class="tab-badge" hidden>0</span>
@@ -68,6 +82,7 @@
       </div>
 
       <figure class="landing__demo" aria-label="Exemplo do relatório que você recebe no fim da conversa">
+        <a class="rdemo-link" href="#main" data-action="start" aria-label="Começar a conversa">
         <div class="rdemo">
           <p class="rdemo__tag"><span class="rdemo__dot" aria-hidden="true"></span>Relatório de compatibilidade</p>
           <p class="rdemo__title">Perfil de Ana, engenheira com mestrado</p>
@@ -91,6 +106,7 @@
             <span>10 conquistas</span>
           </div>
         </div>
+        </a>
         <figcaption class="landing__caption">Exemplo do relatório no fim da conversa</figcaption>
       </figure>
     </section>
@@ -132,7 +148,7 @@
           <header class="report__head">
             <p class="report__tagline"><span class="report__dot" aria-hidden="true"></span>Relatório de compatibilidade</p>
             <p class="report__date" data-report-date></p>
-            <h2 class="report__title">Seu perfil para os EUA</h2>
+            <h2 class="report__title" tabindex="-1">Seu perfil para os EUA</h2>
           </header>
 
           <dl id="report-fields" class="fields">

@@ -27,6 +27,7 @@ const TOAST_MS = 5000;
 const MAX_TOASTS = 3;
 
 const isMobile = () => window.matchMedia('(max-width: 880px)').matches;
+const prefersReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function svg(tag, attrs = {}) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -54,6 +55,8 @@ export function createReport(root) {
   const toastsRoot = document.getElementById('toasts');
   const tabBadge = document.getElementById('tab-badge');
   const reportTab = document.querySelector('[data-pane-tab="report"]');
+
+  fields.querySelectorAll('dd').forEach(dd => dd.classList.toggle('is-empty', dd.textContent.trim() === '—'));
 
   // ── Radar ─────────────────────────────────────────────────────
   const CX = 250, CY = 236, R = 150, N = VISAS.length;
@@ -84,15 +87,40 @@ export function createReport(root) {
   });
   radar.replaceChildren(gGrid, area, ...dots, gLabels);
 
-  function drawRadar(visas) {
-    const pts = visas.map((v, i) => point(i, (R * v.score) / 100));
+  // Área e pontos animam juntos (o atributo points não anima por CSS).
+  let radarNow = VISAS.map(() => 0);
+  let radarFrame = 0;
+  function paintRadar(fracs) {
+    const pts = fracs.map((f, i) => point(i, R * f));
     area.setAttribute('points', pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' '));
-    visas.forEach((v, i) => {
-      dots[i].setAttribute('cx', pts[i][0].toFixed(1));
-      dots[i].setAttribute('cy', pts[i][1].toFixed(1));
-      dots[i].setAttribute('fill', SEAL_HEX[v.label] ?? SEAL_HEX[NOT_APPLICABLE]);
-      scoreLabels[i].textContent = v.applicable ? String(v.score) : '—';
+    pts.forEach((p, i) => {
+      dots[i].setAttribute('cx', p[0].toFixed(1));
+      dots[i].setAttribute('cy', p[1].toFixed(1));
     });
+  }
+  function animateRadar(target) {
+    cancelAnimationFrame(radarFrame);
+    const from = radarNow.slice();
+    if (prefersReduced() || from.every((f, i) => f === target[i])) { radarNow = target; paintRadar(target); return; }
+    const t0 = performance.now();
+    const ease = t => 1 - Math.pow(1 - t, 3);
+    const tick = now => {
+      const k = ease(Math.min(1, (now - t0) / 480));
+      radarNow = from.map((f, i) => f + (target[i] - f) * k);
+      paintRadar(radarNow);
+      if (k < 1) radarFrame = requestAnimationFrame(tick);
+    };
+    radarFrame = requestAnimationFrame(tick);
+  }
+
+  function drawRadar(visas) {
+    visas.forEach((v, i) => {
+      const color = SEAL_HEX[v.label] ?? SEAL_HEX[NOT_APPLICABLE];
+      dots[i].setAttribute('fill', color);
+      scoreLabels[i].textContent = v.applicable ? String(v.score) : '—';
+      scoreLabels[i].style.fill = v.applicable ? color : '';
+    });
+    animateRadar(visas.map(v => v.score / 100));
     const desc = visas.map(v => `${v.visto} ${v.applicable ? v.score : v.pending ? 'aguardando respostas' : 'não se aplica'}`).join(', ');
     radar.setAttribute('aria-label', `Radar de compatibilidade: ${desc}`);
   }
@@ -138,7 +166,8 @@ export function createReport(root) {
     li.tabIndex = 0;
     li.dataset.badge = b.id;
     li.innerHTML =
-      `<span aria-hidden="true">${b.icon}</span>` +
+      `<span class="badge__icon" aria-hidden="true">${b.icon}</span>` +
+      `<span class="badge__name" aria-hidden="true">${escapeHtml(b.name)}</span>` +
       `<span class="badge__tip" role="tooltip"><strong>${escapeHtml(b.name)}</strong>${escapeHtml(b.blurb)}</span>`;
     li.setAttribute('aria-label', `${b.name}, bloqueada. ${b.blurb}`);
     const align = () => alignTip(li);
@@ -177,7 +206,8 @@ export function createReport(root) {
       toast.className = 'toast';
       toast.innerHTML =
         `<span class="toast__icon" aria-hidden="true">${b.icon}</span>` +
-        `<span><span class="toast__kicker">Conquista desbloqueada</span><br><span class="toast__name">${escapeHtml(b.name)}</span></span>`;
+        `<span class="toast__text"><span class="toast__kicker">Conquista desbloqueada</span>` +
+        `<span class="toast__name">${escapeHtml(b.name)}</span><span class="toast__blurb">${escapeHtml(b.blurb)}</span></span>`;
       toastsRoot.append(toast);
       placeToasts();
       setTimeout(() => {
@@ -217,18 +247,49 @@ export function createReport(root) {
   if (chatList) new MutationObserver(schedulePlace).observe(chatList, { childList: true, subtree: true });
 
   // ── Aba Resultado (celular) ───────────────────────────────────
+  // Só marcos sobem o número (badge nova, fim de bloco); na análise vira spinner e,
+  // com o resultado pronto, vira ✓ e pulsa até a pessoa tocar.
   let tabCount = 0;
-  function bumpTab(n = 1) {
-    if (!isMobile() || document.body.dataset.pane === 'report') return;
-    tabCount += n;
-    tabBadge.textContent = String(tabCount);
+  let tabState = 'count'; // count | loading | ready
+  const onReportPane = () => document.body.dataset.pane === 'report';
+  function showTabBadge(text) {
+    tabBadge.textContent = text;
     tabBadge.hidden = false;
+    restartAnimation(tabBadge, 'is-pop', 420);
+  }
+  function bumpTab(n = 1) {
+    if (n <= 0 || !isMobile() || onReportPane() || tabState !== 'count') return;
+    tabCount += n;
+    showTabBadge(String(tabCount));
+    if (reportTab) restartAnimation(reportTab, 'is-flash', 650);
+  }
+  function tabLoading() {
+    if (!isMobile() || onReportPane()) return;
+    tabState = 'loading';
+    tabBadge.innerHTML = '<span class="tab-spinner" aria-hidden="true"></span><span class="sr-only">Analisando</span>';
+    tabBadge.hidden = false;
+  }
+  function tabReady() {
+    if (!isMobile() || onReportPane()) { clearTab(); return; }
+    tabState = 'ready';
+    showTabBadge('✓');
+    reportTab?.classList.remove('is-pulse');
+    reportTab?.classList.add('is-ready');
   }
   function clearTab() {
     tabCount = 0;
+    tabState = 'count';
     tabBadge.hidden = true;
-    reportTab?.classList.remove('is-pulse');
+    tabBadge.textContent = '0';
+    reportTab?.classList.remove('is-pulse', 'is-ready');
   }
+
+  // ── Análise antes da revelação ────────────────────────────────
+  const analyzingPill = document.createElement('p');
+  analyzingPill.className = 'report__analyzing';
+  analyzingPill.hidden = true;
+  analyzingPill.innerHTML = '<span class="report__analyzing-dot" aria-hidden="true"></span>Analisando as suas respostas…';
+  root.prepend(analyzingPill);
 
   // ── "Seu caminho" ─────────────────────────────────────────────
   const pathTitle = pathCard.querySelector('.path-card__title');
@@ -249,7 +310,6 @@ export function createReport(root) {
       pathSeal.hidden = true;
     }
     restartAnimation(pathCard, 'is-reveal', 650);
-    bumpTab(1);
   }
 
   function resetPath() {
@@ -275,8 +335,11 @@ export function createReport(root) {
     setField(name, text) {
       const field = fields.querySelector(`[data-field="${name}"]`);
       if (!field) return;
-      field.querySelector('dd').textContent = text || '—';
-      if (text && text !== '—') restartAnimation(field, 'is-flash', 760);
+      const empty = !text || text === '—';
+      const dd = field.querySelector('dd');
+      dd.textContent = empty ? '—' : text;
+      dd.classList.toggle('is-empty', empty);
+      if (!empty) restartAnimation(field, 'is-flash', 760);
     },
     update(results, badgesUnlocked = []) {
       drawRadar(results.visas);
@@ -306,7 +369,28 @@ export function createReport(root) {
     setDiagnosis,
     unlockDiagnosis() {
       diagSection.removeAttribute('data-locked');
-      bumpTab(1);
+    },
+    startAnalysis() {
+      root.classList.add('is-analyzing');
+      analyzingPill.hidden = false;
+      tabLoading();
+    },
+    stopAnalysis() {
+      root.classList.remove('is-analyzing');
+      analyzingPill.hidden = true;
+      if (tabState === 'loading') clearTab();
+    },
+    celebrate() { restartAnimation(root, 'is-celebrate', 1600); },
+    tabReady,
+    focusTitle() { root.querySelector('.report__title')?.focus({ preventScroll: true }); },
+    scrollToDiagnosis() {
+      const behavior = prefersReduced() ? 'auto' : 'smooth';
+      if (isMobile()) {
+        const bar = document.querySelector('.topbar')?.offsetHeight ?? 0;
+        window.scrollTo({ top: diagSection.getBoundingClientRect().top + window.scrollY - bar - 12, behavior });
+      } else {
+        root.scrollTo({ top: diagSection.offsetTop - 16, behavior });
+      }
     },
     onboarding() {
       if (isMobile()) reportTab?.classList.add('is-pulse');

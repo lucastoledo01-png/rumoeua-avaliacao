@@ -290,13 +290,29 @@ export const MESSAGES = {
     fiveBadges: 'Já são {n} conquistas, {nome}. O seu perfil está ganhando corpo.',
     halfway: 'Metade do caminho! Falta pouco.',
     strongVisa: 'Olha só: o {visto} já passou de 70 pontos. Fica de olho nele.',
+    leader: 'Até aqui, quem lidera é o {visto}, com {n} pontos.',
   },
+  // Fim das perguntas: botão para ver o resultado e etapa de análise.
+  readyForResult: 'Pronto, {nome}! Já tenho tudo o que preciso.',
+  resultCta: 'Ver meu resultado',
+  analysis: [
+    'Cruzando as suas respostas com os 7 vistos…',
+    'Calculando a nota de cada visto…',
+    'Escolhendo o seu caminho…',
+  ],
   beforeLead: [
-    'Pronto, {nome}! Cruzei as suas respostas com os 7 vistos.',
-    'O seu caminho já apareceu no relatório. Para liberar o diagnóstico completo, com pontos fortes, lacunas e alertas, me diz onde te encontro:',
+    'O seu caminho já apareceu no relatório. 🎉',
+    'Para liberar o diagnóstico completo, com pontos fortes, lacunas e alertas, me diz onde te encontro:',
   ],
   afterLead: [
-    'Diagnóstico liberado! Está na seção 03 do relatório.',
-    'Lembrando: isto é uma triagem inicial, não um parecer jurídico. Um especialista pode olhar o seu caso com calma.',
+    'Recebi, {nome}! O seu diagnóstico completo foi liberado.',
+    'Um especialista da RumoEUA pode te chamar no WhatsApp que você deixou para conversar sobre o seu caso. Lembrando: isto é uma triagem inicial, não um parecer jurídico.',
   ],
+  leadQueued: 'Não consegui enviar o seu contato agora, mas liberei o diagnóstico mesmo assim. Vou tentar enviar de novo sozinho.',
+  finalOptions: {
+    diagnosis: 'Ver meu diagnóstico',
+    specialist: 'Falar com um especialista',
+  },
+  afterDiagnosis: 'Pronto, abri o seu diagnóstico no relatório.',
+  afterSpecialist: 'Abri o WhatsApp em outra aba. Se não abriu, <a href="{link}" target="_blank" rel="noopener">toque aqui</a>.',
 };

@@ -49,7 +49,7 @@ test/
 
 1. **Landing.** Título, subtítulo, "8 minutos · gratuito", botão "Começar avaliação" e, ao lado, uma imagem do relatório.
 2. **Chat + relatório.** O guia conversa à esquerda e o relatório se preenche à direita. A ordem é Perfil → Reconhecimento → Carreira → Negócios → Vínculos.
-3. **Revelação.** Depois da última pergunta, o card "Seu caminho" mostra o visto com a maior nota.
+3. **Análise e revelação.** Depois da última pergunta, um botão "Ver meu resultado"; ao tocar, cerca de 2,4s de "analisando" (frases no chat, pílula no relatório, spinner no botão Relatório) e então o card "Seu caminho" mostra o visto com a maior nota, com o painel brilhando.
 4. **Lead.** Um card dentro do chat pede e-mail e WhatsApp.
 5. **Diagnóstico liberado.** O blur sai da seção 03 e o guia manda a mensagem final com o botão "Falar com um especialista", que abre o WhatsApp.
 
@@ -249,7 +249,7 @@ Tudo é recalculado a cada resposta.
 
 **No servidor:** valida e-mail e WhatsApp, chama `saveLead()` (por enquanto uma linha em `data/leads.jsonl`) e responde `{ ok: true }`.
 
-**Se o envio falhar:** mostra um erro com o botão "tentar de novo". O diagnóstico só é liberado depois de `ok`.
+**Se o envio falhar:** mostra um erro com o botão "tentar de novo". Depois de 2 falhas de rede ou do servidor (5xx), o diagnóstico é liberado mesmo assim e o lead fica guardado no aparelho para ser reenviado sozinho (decisão de 2026-11-12, para não travar a pessoa). Erro de validação (4xx) nunca libera.
 
 ⚠️ O disco do container no Easypanel pode ser apagado. Antes de ir para produção, é preciso trocar o `saveLead` por Supabase ou HubSpot.
 

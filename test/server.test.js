@@ -100,3 +100,12 @@ test('saveLead grava uma linha JSON no LEADS_FILE e cria a pasta', async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('imagens ficam em cache por 1 dia; JS e CSS sempre revalidam', async () => {
+  const img = await fetch(`${base}/assets/logo.svg`);
+  assert.equal(img.status, 200);
+  assert.match(img.headers.get('cache-control') ?? '', /max-age=86400/);
+  const js = await fetch(`${base}/js/app.js`);
+  assert.equal(js.status, 200);
+  assert.doesNotMatch(js.headers.get('cache-control') ?? '', /max-age=86400/);
+});

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canEdit, afterMessages } from '../public/js/flow.js';
+import { canEdit, afterMessages, shouldFailOpen, milestoneBump } from '../public/js/flow.js';
 
 test('lápis funciona durante o fluxo e no card de lead', () => {
   assert.equal(canEdit({ stage: 'flow', sending: false }), true);
@@ -32,4 +32,26 @@ test('quem já abriu o relatório recebe a versão sem a menção', () => {
 test('perguntas sem versão alternativa usam a mensagem normal ou nenhuma', () => {
   assert.deepEqual(afterMessages(M, 't_premios', true), ['Vamos lá.']);
   assert.deepEqual(afterMessages(M, 'objetivo', false), []);
+});
+
+test('falha do servidor: na 1ª tentativa ainda mostra o erro', () => {
+  assert.equal(shouldFailOpen(1, 0), false);
+  assert.equal(shouldFailOpen(1, 503), false);
+});
+
+test('falha do servidor: na 2ª falha de rede ou 5xx libera o diagnóstico', () => {
+  assert.equal(shouldFailOpen(2, 0), true);   // rede / tempo esgotado
+  assert.equal(shouldFailOpen(2, 500), true);
+  assert.equal(shouldFailOpen(3, 503), true);
+});
+
+test('erro de validação (4xx) nunca libera sozinho', () => {
+  assert.equal(shouldFailOpen(5, 400), false);
+});
+
+test('botão Relatório só conta marcos: badge nova e fim de bloco', () => {
+  assert.equal(milestoneBump({ freshBadges: 0, blockDone: false }), 0);
+  assert.equal(milestoneBump({ freshBadges: 2, blockDone: false }), 2);
+  assert.equal(milestoneBump({ freshBadges: 0, blockDone: true }), 1);
+  assert.equal(milestoneBump({ freshBadges: 1, blockDone: true }), 2);
 });

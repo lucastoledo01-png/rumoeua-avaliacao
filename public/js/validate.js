@@ -47,3 +47,9 @@ export function parseWhatsapp(full) {
   const digits = normalizePhone(s, country);
   return { country, digits, valid: isValidPhone(digits, country) };
 }
+
+// "+5511987654321" → "+55 (11) 98765-4321" (para a bolha do contato enviado).
+export function formatWhatsapp(full) {
+  const { country, digits } = parseWhatsapp(full);
+  return `${country === 'US' ? '+1' : '+55'} ${maskPhone(digits, country)}`;
+}

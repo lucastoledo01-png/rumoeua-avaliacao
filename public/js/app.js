@@ -7,11 +7,14 @@ import { firstName, cleanName } from './text.js';
 import { createChat, Cancelled } from './chat.js';
 import { createReport } from './report.js';
 import { appendLeadCard } from './lead.js';
-import { canEdit, afterMessages } from './flow.js';
+import { canEdit, afterMessages, shouldFailOpen, milestoneBump } from './flow.js';
+import { formatWhatsapp } from './validate.js';
 import { track } from './analytics.js';
 
 const $ = sel => document.querySelector(sel);
 const body = document.body;
+const isMobile = () => window.matchMedia('(max-width: 880px)').matches;
+const prefersReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const report = createReport($('#report'));
 
@@ -74,6 +77,7 @@ function setPane(pane) {
     state.reportSeen = true;
     report.clearTab();
     window.scrollTo({ top: 0 });
+    report.focusTitle();
   } else {
     returnToConversation();
   }
@@ -111,9 +115,11 @@ async function handleAnswer(q, value, index) {
   chat.showChips(deltas.map(d => `+${d.delta} ${shortName(d.visto)}`));
   deltas.forEach(d => report.showDelta(d.visto, d.delta));
 
-  // 4. toasts das badges novas
+  // 4. toasts das badges novas; o botão Relatório só conta marcos
   fresh.forEach(id => report.unlockBadge(id));
-  if (deltas.length || fresh.length || FIELD_OF[q.id]) report.bumpTab(fresh.length + deltas.length || 1);
+  const blockQs = visibleQuestions(state.answers).filter(x => x.block === q.block);
+  const blockDone = blockQs[blockQs.length - 1]?.id === q.id && blockQs.every(x => x.id in state.answers);
+  report.bumpTab(milestoneBump({ freshBadges: fresh.length, blockDone }));
 
   updateProgress();
 
@@ -126,12 +132,13 @@ async function handleAnswer(q, value, index) {
   await chat.say(msgs);
   if (msgs.some(m => m.includes('data-onboarding'))) report.onboarding();
   await sayDynamic();
-  const visible = visibleQuestions(state.answers);
-  const blockQs = visible.filter(x => x.block === q.block);
-  if (blockQs[blockQs.length - 1]?.id === q.id && blockQs.every(x => x.id in state.answers)) {
+  if (blockDone) {
     const n = BLOCKS.findIndex(b => b.id === q.block) + 1;
     chat.system(`Bloco ${n} de ${BLOCKS.length} concluído`);
     await chat.say([MESSAGES.blockDone[q.block]]);
+    // Número ao vivo: quem lidera até aqui (menos no último bloco, que leva à revelação).
+    const lead = state.results.top;
+    if (lead && n < BLOCKS.length) await chat.say([MESSAGES.dynamic.leader], { visto: lead.visto, n: lead.score });
   }
 }
 
@@ -173,13 +180,43 @@ async function run() {
 }
 
 async function finish(my) {
-  setStage('reveal');
   report.endNudge(); // perguntas acabaram: o empurrão para o relatório não faz mais sentido
-  report.revealPath(state.results.top);
-  track('rumo_path_reveal', { visto: state.results.top?.visto ?? null, label: state.results.top?.label ?? null });
+  setProgress(85);
+
+  // 1. "Ver meu resultado" (o lápis continua valendo até aqui)
+  await chat.say([MESSAGES.readyForResult]);
+  if (my !== runId) return;
+  await chat.choose([{ value: 'go', label: MESSAGES.resultCta }], { id: '__result', label: MESSAGES.resultCta });
+  if (my !== runId) return;
+  chat.addUserBubble('__result', MESSAGES.resultCta, '', { editable: false });
+
+  // 2. análise
+  setStage('analyzing');
+  report.startAnalysis();
+  setProgress(90);
+  setStatus('analisando…');
+  try {
+    await chat.analyze(MESSAGES.analysis, prefersReduced() ? 600 : 2400);
+  } finally {
+    report.stopAnalysis();
+    setStatus('online');
+  }
+  if (my !== runId) return;
+
+  // 3. revelação
+  setStage('reveal');
+  const { top } = state.results;
+  report.revealPath(top);
+  report.celebrate();
+  report.tabReady();
+  track('rumo_path_reveal', { visto: top?.visto ?? null, label: top?.label ?? null });
   await chat.say(MESSAGES.beforeLead);
   if (my !== runId) return;
   onFinish();
+}
+
+function setStatus(text) {
+  document.querySelectorAll('[data-guide-status]').forEach(n => { n.textContent = text; });
 }
 
 // ── Lead ────────────────────────────────────────────────────────
@@ -213,54 +250,118 @@ function setSending(on) {
   else delete body.dataset.sending;
 }
 
-async function submitLead(contact) {
-  // Enquanto envia, o lápis fica bloqueado: o lead salvo tem que bater com a tela final.
-  setSending(true);
+// Envia o lead. Devolve o status HTTP (200 só com { ok: true }; 0 = rede/tempo esgotado).
+async function postLead(payload) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
     const res = await fetch('/api/lead', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(buildPayload(contact)),
+      body: JSON.stringify(payload),
       signal: ctrl.signal,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error(data.error || `http_${res.status}`);
+    return res.ok && data.ok ? 200 : (res.status || 0);
+  } catch {
+    return 0;
   } finally {
     clearTimeout(timer);
-    setSending(false);
   }
-  // Só chega aqui com { ok: true }: libera o diagnóstico.
-  unlockAfterLead();
 }
 
-async function unlockAfterLead() {
+// Lead guardado no aparelho quando o servidor falha; reenviado sozinho depois.
+const PENDING_KEY = 'rumoeua-lead-pendente';
+function queueLead(payload) {
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(payload)); } catch { /* sem storage: só não reenvia */ }
+  scheduleFlush();
+}
+let flushTimer = 0;
+let flushTries = 0;
+function scheduleFlush() {
+  clearTimeout(flushTimer);
+  if (flushTries >= 20) return;
+  flushTimer = setTimeout(flushPendingLead, 30000);
+}
+async function flushPendingLead() {
+  let payload = null;
+  try { payload = JSON.parse(localStorage.getItem(PENDING_KEY) ?? 'null'); } catch { return; }
+  if (!payload) return;
+  flushTries++;
+  if ((await postLead(payload)) === 200) {
+    try { localStorage.removeItem(PENDING_KEY); } catch { /* ok */ }
+  } else {
+    scheduleFlush();
+  }
+}
+
+let leadFailures = 0;
+async function submitLead(contact) {
+  // Enquanto envia, o lápis fica bloqueado: o lead salvo tem que bater com a tela final.
+  setSending(true);
+  const payload = buildPayload(contact);
+  try {
+    const status = await postLead(payload);
+    if (status === 200) {
+      leadFailures = 0;
+      unlockAfterLead(contact);
+      return;
+    }
+    leadFailures++;
+    // Depois de 2 falhas de rede/servidor, não trava a pessoa: libera e reenvia sozinho.
+    if (shouldFailOpen(leadFailures, status)) {
+      queueLead(payload);
+      unlockAfterLead(contact, { queued: true });
+      return;
+    }
+    throw new Error(`lead_${status}`);
+  } finally {
+    setSending(false);
+  }
+}
+
+async function unlockAfterLead(contact, { queued = false } = {}) {
   const { top } = state.results;
   runId++;
   setStage('done');
   setProgress(100);
+  // O card some e vira a bolha da pessoa com o contato (ajuda a notar erro de digitação).
+  $('#chat [data-lead-card]')?.remove();
+  chat.addUserBubble('__lead', `${contact.email} · ${formatWhatsapp(contact.whatsapp)}`, '', { editable: false });
   report.setDiagnosis(computeDiagnosis(state.answers, state.results));
   report.unlockDiagnosis();
-  track('rumo_lead_submit', { visto: top?.visto ?? null, label: top?.label ?? null, partner: top?.partner ?? null });
+  report.tabReady();
+  track('rumo_lead_submit', { visto: top?.visto ?? null, label: top?.label ?? null, partner: top?.partner ?? null, queued });
   try {
-    await chat.say(MESSAGES.afterLead);
+    await chat.say(queued ? [MESSAGES.leadQueued, MESSAGES.afterLead[1]] : MESSAGES.afterLead);
+    await finalChoices();
   } catch (err) {
     if (!(err instanceof Cancelled)) throw err;
   }
+}
+
+// Fim da conversa sempre com um próximo passo.
+async function finalChoices() {
+  const { top } = state.results;
+  const options = [{ value: 'diagnosis', label: MESSAGES.finalOptions.diagnosis }];
+  let link = '';
   if (CONFIG.cta.whatsapp) {
-    const li = document.createElement('li');
-    li.className = 'cta-row';
-    const a = document.createElement('a');
-    a.className = 'btn btn--primary btn--lg';
     const text = top ? `Olá! Fiz a avaliação da ${CONFIG.brand.name} e o meu caminho foi ${top.visto}.` : `Olá! Fiz a avaliação da ${CONFIG.brand.name}.`;
-    a.href = `https://wa.me/${CONFIG.cta.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = 'Falar com um especialista';
-    a.addEventListener('click', () => track('rumo_cta_click'));
-    li.append(a);
-    chat.append(li);
+    link = `https://wa.me/${CONFIG.cta.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+    options.push({ value: 'specialist', label: MESSAGES.finalOptions.specialist, href: link });
+  }
+  while (options.length) {
+    const choice = await chat.choose(options, { id: '__final', label: 'Próximo passo' });
+    const picked = options.splice(options.findIndex(o => o.value === choice), 1)[0];
+    chat.addUserBubble('__final', picked.label, '', { editable: false });
+    if (choice === 'diagnosis') {
+      if (isMobile()) setPane('report');
+      requestAnimationFrame(() => report.scrollToDiagnosis());
+      await chat.say([MESSAGES.afterDiagnosis]);
+    } else {
+      track('rumo_cta_click');
+      await chat.say([MESSAGES.afterSpecialist], { link });
+    }
   }
 }
 
@@ -280,7 +381,7 @@ function editFrom(qId) {
   state.results = computeResults(state.answers);
   state.badges = unlockedBadges(state.answers, state.results);
   report.update(state.results, state.badges);
-  if (state.stage !== 'flow') { setStage('flow'); report.resetPath(); }
+  if (state.stage !== 'flow') { setStage('flow'); report.resetPath(); report.stopAnalysis(); report.clearTab(); setStatus('online'); }
   updateProgress();
   run();
 }
@@ -315,7 +416,14 @@ function initStatic() {
   }
   document.querySelectorAll('[data-pane-tab]').forEach(btn =>
     btn.addEventListener('click', () => setPane(btn.dataset.paneTab)));
-  $('[data-action="start"]').addEventListener('click', start, { once: true });
+  let started = false;
+  document.querySelectorAll('[data-action="start"]').forEach(el => el.addEventListener('click', e => {
+    e.preventDefault();
+    if (started) return;
+    started = true;
+    start();
+  }));
+  flushPendingLead();
 }
 
 initStatic();

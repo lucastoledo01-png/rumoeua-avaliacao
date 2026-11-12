@@ -28,7 +28,13 @@ export function createApp({ saveLead = defaultSaveLead } = {}) {
     }
   });
 
-  app.use(express.static(PUBLIC_DIR));
+  // Imagens mudam pouco: 1 dia de cache. JS/CSS/HTML seguem revalidando (ETag) para
+  // cada publicação aparecer na hora.
+  app.use(express.static(PUBLIC_DIR, {
+    setHeaders(res, filePath) {
+      if (/\.(jpe?g|png|webp|svg|ico)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=86400');
+    },
+  }));
 
   // JSON quebrado ou body grande demais: responde em JSON, sem stack trace.
   app.use((err, req, res, next) => {

@@ -107,3 +107,15 @@ test('quem já abriu o relatório: mensagem do nome sem citar o relatório nem d
   assert.ok(!msg.includes('relatório'));
   assert.ok(!msg.includes('data-onboarding'));
 });
+
+test('mensagens da análise, do fim e da falha do envio existem', () => {
+  assert.ok(MESSAGES.readyForResult.includes('{nome}'));
+  assert.ok(MESSAGES.resultCta.length > 0);
+  assert.ok(Array.isArray(MESSAGES.analysis) && MESSAGES.analysis.length >= 3);
+  assert.ok(MESSAGES.dynamic.leader.includes('{visto}') && MESSAGES.dynamic.leader.includes('{n}'));
+  assert.ok(MESSAGES.finalOptions.diagnosis && MESSAGES.finalOptions.specialist);
+  assert.ok(MESSAGES.afterDiagnosis.length > 0);
+  assert.ok(MESSAGES.afterSpecialist.includes('{link}'));
+  assert.ok(MESSAGES.leadQueued.length > 0);
+  assert.ok(!MESSAGES.afterLead.join(' ').includes('seção 03')); // no celular a seção fica em outra tela
+});
