@@ -181,6 +181,20 @@ test('fortes lista respostas A/sim, podeObter lista C/consigo, lacunas lista D/n
   for (const k of ['fortes', 'lacunas', 'podeObter', 'alertas']) assert.ok(d[k].length <= 5, k);
 });
 
+test('tier B relevante ao top conta como ponto forte', () => {
+  // NIW_STRONG: t_premios B e t_artigos B dão crédito cheio no NIW, que é o top.
+  const d = computeDiagnosis(NIW_STRONG, computeResults(NIW_STRONG));
+  assert.ok(d.fortes.some(s => s.startsWith('Prêmios')), d.fortes.join(' / '));
+  assert.ok(d.fortes.some(s => s.startsWith('Artigos')), d.fortes.join(' / '));
+});
+
+test('tier B fora do top não entra como ponto forte', () => {
+  const answers = { ...NIW_STRONG, t_contrib: 'B' }; // contribuição não pesa no NIW
+  const d = computeDiagnosis(answers, computeResults(answers));
+  assert.equal(computeResults(answers).top.visto, 'EB-2 NIW');
+  assert.ok(!d.fortes.some(s => s.startsWith('Contribuição original')));
+});
+
 test('diagnóstico não quebra com top nulo', () => {
   const d = computeDiagnosis(ALL_NO, computeResults(ALL_NO));
   assert.equal(d.fortes.length, 0);

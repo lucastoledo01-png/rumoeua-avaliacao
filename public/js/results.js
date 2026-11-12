@@ -141,11 +141,12 @@ const RELEVANCE = {
 
 const MAX_ITEMS = 5;
 const STRONG_DEGREES = new Set(['Doutorado', 'Mestrado']);
-const TIER_KIND = { A: 'forte', C: 'podeObter', D: 'lacuna' }; // B (menor escala) não entra em nenhum quadrante
+// B (menor escala) é ponto forte só quando a pergunta pesa no visto do topo (ex.: dá crédito cheio no NIW).
+const TIER_KIND = { A: 'forte', B: 'forte', C: 'podeObter', D: 'lacuna' };
 
 function classify(q, v) {
   const label = q.options?.find(o => o.value === v)?.label ?? String(v);
-  if (q.tiers) return TIER_KIND[v] ? [{ kind: TIER_KIND[v], label }] : [];
+  if (q.tiers) return TIER_KIND[v] ? [{ kind: TIER_KIND[v], label, onlyIfRelevant: v === 'B' }] : [];
   if (q.id === 'formacao') return STRONG_DEGREES.has(v) ? [{ kind: 'forte', label }] : [];
   if (q.type === 'multi') {
     const list = Array.isArray(v) ? v : [v];
@@ -203,7 +204,10 @@ export function computeDiagnosis(answers, results) {
   const buckets = { forte: [], lacuna: [], podeObter: [] };
   for (const q of visibleQuestions(answers)) {
     if (a[q.id] === undefined) continue;
-    for (const item of classify(q, a[q.id])) buckets[item.kind].push({ id: q.id, title: q.title, label: item.label });
+    for (const item of classify(q, a[q.id])) {
+      if (item.onlyIfRelevant && !relevant.includes(q.id)) continue;
+      buckets[item.kind].push({ id: q.id, title: q.title, label: item.label });
+    }
   }
 
   const fortes = byRelevance(buckets.forte, relevant).map(i => `${i.title}: ${i.label}`);

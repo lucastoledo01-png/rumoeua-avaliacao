@@ -68,9 +68,16 @@ export function appendLeadCard(chatRoot, { onSubmit }) {
 
   phone.addEventListener('input', remask);
   email.addEventListener('input', () => email.removeAttribute('aria-invalid'));
+  // Trocar o país limpa o número: reaproveitar os dígitos com a regra do outro país
+  // (tirar o "1" do US, cortar no tamanho) gerava outro número válido, errado.
   country.addEventListener('change', () => {
     phone.placeholder = COUNTRIES[country.value].placeholder;
-    remask();
+    if (phone.value) {
+      phone.value = '';
+      phone.removeAttribute('aria-invalid');
+      error.textContent = '';
+    }
+    phone.focus();
   });
 
   function fail(input, message) {

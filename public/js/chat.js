@@ -55,7 +55,7 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     const tabsH = tabs && getComputedStyle(tabs).display !== 'none' ? tabs.offsetHeight : 0;
     return (bar?.offsetHeight ?? 0) + tabsH;
   }
-  function reveal(node) {
+  function reveal(node, { instant = false } = {}) {
     if (!node?.isConnected || !node.offsetParent) return;
     const r = node.getBoundingClientRect();
     const top = stickyTop() + 8;
@@ -63,7 +63,7 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     let dy = 0;
     if (r.bottom > bottom) dy = r.bottom - bottom;
     if (r.top - dy < top) dy = r.top - top;
-    if (Math.abs(dy) > 1) window.scrollBy({ top: dy, behavior: prefersReduced() ? 'auto' : 'smooth' });
+    if (Math.abs(dy) > 1) window.scrollBy({ top: dy, behavior: instant || prefersReduced() ? 'auto' : 'smooth' });
   }
 
   // ── Mensagens do guia ─────────────────────────────────────────

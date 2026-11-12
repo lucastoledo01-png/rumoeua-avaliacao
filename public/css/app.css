@@ -249,6 +249,7 @@ body[data-view="flow"] .landing { display: none; }
 .lead-legal { font-size: var(--fs-xs) !important; color: var(--ink-3) !important; }
 .lead-done { font-size: var(--fs-md) !important; color: var(--navy-900) !important; }
 body[data-stage="done"] .edit-btn { display: none; }
+body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 
 .cta-row { padding-left: 52px; }
 

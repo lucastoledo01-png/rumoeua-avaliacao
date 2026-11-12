@@ -7,6 +7,7 @@ import { firstName, cleanName } from './text.js';
 import { createChat, Cancelled } from './chat.js';
 import { createReport } from './report.js';
 import { appendLeadCard } from './lead.js';
+import { canEdit } from './flow.js';
 import { track } from './analytics.js';
 
 const $ = sel => document.querySelector(sel);
@@ -22,6 +23,7 @@ const state = {
   seenBadges: new Set(),     // badges que já ganharam toast (não repete depois de editar)
   firedDynamic: new Set(),
   stage: 'flow',
+  sending: false,            // lead em envio: bloqueia o lápis
 };
 let runId = 0;
 
@@ -66,8 +68,23 @@ function setPane(pane) {
   body.dataset.pane = pane;
   document.querySelectorAll('[data-pane-tab]').forEach(btn =>
     btn.setAttribute('aria-selected', String(btn.dataset.paneTab === pane)));
-  if (pane === 'report') report.clearTab();
-  window.scrollTo({ top: 0 });
+  if (pane === 'report') {
+    report.clearTab();
+    window.scrollTo({ top: 0 });
+  } else {
+    returnToConversation();
+  }
+}
+
+// Volta da aba Resultado: leva a pessoa de novo à pergunta aberta (ou ao card de lead).
+function returnToConversation() {
+  const chatRoot = $('#chat');
+  const focusable = chatRoot.querySelector('.answer [aria-pressed="true"]')
+    ?? chatRoot.querySelector('.answer .option, .answer input, [data-lead-card] input');
+  const target = focusable?.closest('li') ?? chatRoot.lastElementChild;
+  if (!target) return;
+  chat.reveal(target, { instant: true });
+  focusable?.focus({ preventScroll: true });
 }
 
 // ── Cada resposta ───────────────────────────────────────────────
@@ -184,22 +201,30 @@ function buildPayload(contact) {
   };
 }
 
+function setSending(on) {
+  state.sending = on;
+  if (on) body.dataset.sending = '';
+  else delete body.dataset.sending;
+}
+
 async function submitLead(contact) {
+  // Enquanto envia, o lápis fica bloqueado: o lead salvo tem que bater com a tela final.
+  setSending(true);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
-  let res;
   try {
-    res = await fetch('/api/lead', {
+    const res = await fetch('/api/lead', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(buildPayload(contact)),
       signal: ctrl.signal,
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || `http_${res.status}`);
   } finally {
     clearTimeout(timer);
+    setSending(false);
   }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok) throw new Error(data.error || `http_${res.status}`);
   // Só chega aqui com { ok: true }: libera o diagnóstico.
   unlockAfterLead();
 }
@@ -235,7 +260,7 @@ async function unlockAfterLead() {
 
 // ── Edição pelo lápis ───────────────────────────────────────────
 function editFrom(qId) {
-  if (state.stage === 'done') return;
+  if (!canEdit(state)) return;
   runId++;
   chat.truncateFrom(qId);
   const idx = QUESTIONS.findIndex(q => q.id === qId);
