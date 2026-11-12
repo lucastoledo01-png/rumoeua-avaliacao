@@ -202,7 +202,8 @@ export function createReport(root) {
     const target = document.querySelector('#chat .answer') ?? document.querySelector('#chat [data-lead-card] form');
     const measure = pos => { toastsRoot.dataset.pos = pos; return toastsRoot.getBoundingClientRect(); };
     const candidates = { top: measure('top'), bottom: measure('bottom') };
-    toastsRoot.dataset.pos = pickToastPosition(visibleRect(target), candidates, 'bottom');
+    // Celular: o padrão é o topo (logo abaixo do cabeçalho); desktop: canto de baixo.
+    toastsRoot.dataset.pos = pickToastPosition(visibleRect(target), candidates, isMobile() ? 'top' : 'bottom');
   }
   let placeFrame = 0;
   const schedulePlace = () => {
