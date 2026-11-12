@@ -1,6 +1,6 @@
 /* ───────────────────────── Base ───────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--paper); }
 body {
   margin: 0;
   background: var(--paper);
@@ -623,7 +623,15 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
     margin: 0 calc(-1 * var(--s-4)); width: auto; max-width: none;
     border-radius: 0; padding-top: 6px;
     min-height: calc(100vh - var(--topbar-h));
+    min-height: calc(100dvh - var(--topbar-h)); /* altura visível de fato no iPhone */
   }
+
+  /* Ao puxar além do fim (elástico do iPhone), aparece o fundo do documento:
+     durante a conversa ele é o bege do papel de parede, nunca branco. */
+  :root:has(body[data-view="flow"]),
+  body[data-view="flow"] { background: var(--chat-bg); overscroll-behavior-y: none; }
+  :root:has(body[data-view="flow"][data-pane="report"]),
+  body[data-view="flow"][data-pane="report"] { background: var(--paper); }
   .guide-avatar { display: none; }
   .msg--guide { padding-right: 9%; }
   .msg--user { padding-left: 9%; }
