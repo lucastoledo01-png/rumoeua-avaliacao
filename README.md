@@ -30,7 +30,7 @@ npm test
 | O quê | Onde |
 |---|---|
 | Nome e cargo do guia, marca | `public/js/config.js` |
-| Foto do guia | `public/assets/guia.svg` (provisória, com a letra "L"). Pode trocar pelo arquivo da foto e apontar `guide.photo` para ele |
+| Foto do guia | `public/assets/lucas.jpg` (256×256, recortada no rosto). O `guia.svg` com a letra "L" ficou como ícone da aba |
 | WhatsApp do botão final | `cta.whatsapp` em `public/js/config.js`, só dígitos com DDI (ex.: `5511999999999`). Vazio = botão oculto |
 | Perguntas, opções e falas do guia | `public/js/script.js`. Os `value` de formação, profissão, fundos e negócios são as strings exatas que o `calcScore` lê: rode `npm test` depois de mexer |
 | Regras de badges, alertas e diagnóstico | `public/js/results.js` |
@@ -57,7 +57,6 @@ Eventos em `window.dataLayer`, prontos para o Google Tag Manager:
 
 ## Pendências
 
-1. Foto do guia (Instagram @rumo.eu).
-2. Número de WhatsApp do botão final.
-3. Destino dos leads (Supabase e/ou HubSpot).
-4. **Revisão jurídica:** os textos das perguntas, os níveis A/B/C/D, as frases do diagnóstico e os alertas são um rascunho e precisam passar por um advogado antes de ir ao ar.
+1. Número de WhatsApp do botão final.
+2. Destino dos leads (Supabase e/ou HubSpot).
+3. **Revisão jurídica:** os textos das perguntas, os níveis A/B/C/D, as frases do diagnóstico e os alertas são um rascunho e precisam passar por um advogado antes de ir ao ar.
