@@ -45,7 +45,7 @@ export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultS
     if (!parseWhatsapp(lead.whatsapp).valid) return res.status(400).json({ ok: false, error: 'invalid_phone' });
     const profile = isObj(b.profile) ? b.profile : {};
     const sessionId = SESSION_ID.test(String(b.sessionId)) ? b.sessionId : randomUUID();
-    const nome = str(lead.nomeCompleto) || str(profile.nomeCompleto) || str(b.nome);
+    const nome = str(lead.nomeCompleto) || str(profile.nomeCompleto) || str(lead.nome) || str(b.nome);
     const email = lead.email.trim().toLowerCase();
     const utm = cleanUtm(b.utm);
     const diag = diagnose(profile, b.vistos);
