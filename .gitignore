@@ -2,3 +2,8 @@ node_modules/
 data/
 .superpowers/
 .DS_Store
+
+# Segredos locais (nunca no Git)
+.env
+.env.*
+!.env.example
