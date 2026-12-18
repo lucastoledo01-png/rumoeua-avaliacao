@@ -12,7 +12,7 @@ import { formatWhatsapp } from './validate.js';
 import { captureUtms } from './utm.js';
 import { track } from './analytics.js';
 import { buildWhatsappText, whatsappLink } from './whatsapp.js';
-import { renderDemo, renderHeroCard } from './demo.js';
+import { renderDemo, renderHeroCard, renderScoreBars } from './demo.js';
 import { initLandingMotion } from './landing-motion.js';
 
 const $ = sel => document.querySelector(sel);
@@ -452,6 +452,8 @@ function initStatic() {
   if (demo) renderDemo(demo);
   const hero = document.getElementById('hero-card');
   if (hero) renderHeroCard(hero);
+  const bars = document.querySelector('[data-score-bars]');
+  if (bars) renderScoreBars(bars);
   initLandingMotion();
   document.querySelectorAll('[data-guide-name]').forEach(n => { n.textContent = CONFIG.guide.name; });
   document.querySelectorAll('[data-guide-role]').forEach(n => { n.textContent = CONFIG.guide.role; });

@@ -13,7 +13,7 @@ export function initLandingMotion(root = document) {
     tagline?.querySelectorAll('.w').forEach(w => w.classList.add('is-on'));
     return;
   }
-  const sections = root.querySelectorAll('.showcase__inner, .tagline, .steps__inner, .landing-info__inner');
+  const sections = root.querySelectorAll('.bento__head, .bento__grid, .tagline, .contrast__inner, .lp-foot__cta');
   const io = new IntersectionObserver(entries => {
     for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
   }, { rootMargin: '0px 0px -10% 0px' });

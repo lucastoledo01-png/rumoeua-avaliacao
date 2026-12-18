@@ -140,3 +140,15 @@ export function renderHeroCard(root) {
     <div class="hero-card__radar">${radarSvg(res.visas)}</div>
     <p class="hero-card__foot"><span class="hero-card__badges" aria-hidden="true">${icons}</span><span>${badges.length} conquistas</span></p>`;
 }
+
+// Barras verticais da landing (card grande do bento): a nota da Ana em cada visto.
+export function renderScoreBars(root) {
+  const res = computeResults(DEMO_ANSWERS);
+  root.innerHTML = res.visas.map(v => {
+    const n = v.applicable && v.score > 0 ? v.score : 0;
+    const top = v.visto === res.top?.visto;
+    return `<div class="bars__col${top ? ' is-top' : ''}"><span class="bars__val">${n ? n : '—'}</span>` +
+      `<span class="bars__bar" style="--h:${Math.max(n, 4)}%"></span><span class="bars__name">${e(SHORT[v.visto] ?? v.visto)}</span></div>`;
+  }).join('');
+  root.setAttribute('aria-label', 'Notas da Ana: ' + res.visas.map(v => `${v.visto} ${v.applicable && v.score > 0 ? v.score : 'sem nota'}`).join(', '));
+}

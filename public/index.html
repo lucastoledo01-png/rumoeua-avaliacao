@@ -14,10 +14,11 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
   <meta name="theme-color" content="#F9F5F0">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/landing.css">
   <link rel="modulepreload" href="/js/app.js">
   <link rel="modulepreload" href="/js/config.js">
   <link rel="modulepreload" href="/js/script.js">
@@ -40,8 +41,15 @@
   <header class="topbar">
     <div class="topbar__inner">
       <a class="brand" href="/" aria-label="VisaFit, início">
-        <img class="brand__logo" src="/assets/visafit-logo.webp" alt="VisaFit" width="132" height="32">
+        <img class="brand__logo brand__logo--light" src="/assets/visafit-logo.webp" alt="VisaFit" width="132" height="32">
+        <img class="brand__logo brand__logo--dark" src="/assets/visafit-logo-claro.webp" alt="" width="132" height="32">
       </a>
+      <nav class="lp-nav" data-intro-only aria-label="Seções">
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#vistos">Vistos</a>
+        <a href="#perguntas">Perguntas</a>
+      </nav>
+      <span class="lp-status" data-intro-only><span aria-hidden="true"></span>Avaliação aberta</span>
       <button class="topbar__start" type="button" data-action="start" data-intro-only>Fazer a avaliação</button>
 
       <!-- Cabeçalho da conversa (só durante a avaliação) -->
@@ -96,63 +104,90 @@
 
   <main id="main">
     <!-- Landing VisaFit: o relatório de exemplo, completo, é a página. A conversa segue no formato WhatsApp. -->
+    <div class="lp" data-intro-only>
+    <div class="lp__fx" aria-hidden="true"><span class="lp__glow lp__glow--a"></span><span class="lp__glow lp__glow--b"></span></div>
+
     <section class="landing" aria-labelledby="landing-title">
       <div class="landing__copy">
+        <p class="lp-tag"><span aria-hidden="true"></span>Triagem de 7 vistos americanos</p>
         <h1 id="landing-title" class="landing__title">O seu sonho americano<br> começa pelo visto certo.</h1>
         <p class="landing__lede">Numa conversa de 5 minutos, o VisaFit cruza a sua formação, a sua carreira e as suas conquistas com os critérios de 7 vistos americanos. Você vê para quais já tem qualificação e o que falta para os outros.</p>
-        <button class="vf-cta" type="button" data-action="start">Quero descobrir o meu visto</button>
-        <p class="landing__guide">
-          <img src="/assets/lucas-2.jpg" alt="" width="36" height="36">
-          <span>Grátis e sem documentos. Quem conduz a conversa é o Lucas, do Rumo EUA.</span>
-        </p>
+        <div class="landing__actions">
+          <button class="vf-cta" type="button" data-action="start">Quero descobrir o meu visto</button>
+          <p class="landing__guide">
+            <img src="/assets/lucas-2.jpg" alt="" width="36" height="36">
+            <span>Grátis e sem documentos. Quem conduz a conversa é o Lucas, do Rumo EUA.</span>
+          </p>
+        </div>
       </div>
 
       <figure class="landing__demo">
-        <a id="hero-card" class="hero-card vf-dark" href="#main" data-action="start" aria-label="Exemplo do relatório. Quero descobrir o meu visto"></a>
+        <div class="glass glass--shell">
+          <a id="hero-card" class="hero-card vf-dark" href="#main" data-action="start" aria-label="Exemplo do relatório. Quero descobrir o meu visto"></a>
+        </div>
+        <span class="glass glass--chip glass--chip-a" aria-hidden="true"><b>+40</b> pontos no NIW</span>
+        <span class="glass glass--chip glass--chip-b" aria-hidden="true">🏅 Conquista desbloqueada</span>
         <figcaption class="landing__caption">Exemplo do relatório de uma pessoa fictícia.</figcaption>
       </figure>
     </section>
 
-    <!-- Problema e benefício, sem mostrar o relatório inteiro -->
-    <section class="showcase" aria-labelledby="showcase-title">
-      <div class="showcase__inner">
-        <div class="showcase__aside">
-          <h2 id="showcase-title" class="showcase__title">Morar nos EUA não é questão de sorte. É questão de qualificação.</h2>
-          <p class="showcase__lede">Muita gente acha que visto americano é só para quem é rico ou famoso. Na prática, cada visto pede provas diferentes: um diploma, um prêmio, um cargo, uma empresa, uma oferta de emprego. O difícil é saber em qual deles o seu perfil já se encaixa.</p>
-        </div>
-        <div class="showcase__gets">
-          <h3 class="showcase__sub">O que você recebe no fim da conversa</h3>
-          <ul class="showcase__list">
-            <li><strong>O seu caminho</strong><span>O visto em que o seu perfil já tem mais força, entre os 7.</span></li>
-            <li><strong>Uma nota para cada visto</strong><span>De 0 a 100, para comparar as opções sem achismo.</span></li>
-            <li><strong>O que já conta a seu favor</strong><span>Diploma, cargos, prêmios, publicações: o que vira prova no seu processo.</span></li>
-            <li><strong>O que falta, e quanto vale</strong><span>Os passos que mais sobem a sua nota, e um plano B.</span></li>
+    <section class="bento" aria-labelledby="bento-title">
+      <div class="bento__head">
+        <h2 id="bento-title" class="bento__title">Morar nos EUA não é questão de sorte.<br> É questão de qualificação.</h2>
+        <p class="bento__lede">Cada visto pede provas diferentes: um diploma, um prêmio, um cargo, uma empresa, uma oferta de emprego. O difícil é saber em qual deles o seu perfil já se encaixa. É isso que você recebe no fim da conversa.</p>
+      </div>
+      <div class="bento__grid">
+        <article class="bento__card bento__card--big">
+          <h3>Uma nota para cada visto</h3>
+          <p>De 0 a 100, para comparar as opções sem achismo.</p>
+          <div class="bars" role="img" data-score-bars></div>
+        </article>
+        <article class="bento__card bento__card--tall">
+          <h3>O seu caminho</h3>
+          <p>O visto em que o seu perfil já tem mais força, e um plano B.</p>
+          <ul class="seals" aria-label="Níveis de perfil">
+            <li style="--c: var(--seal-forte)">Perfil forte</li>
+            <li style="--c: var(--seal-moderado)">Perfil moderado</li>
+            <li style="--c: var(--seal-desenvolvimento)">Em desenvolvimento</li>
+            <li style="--c: var(--seal-incompativel)">Incompatível</li>
           </ul>
-          <button class="vf-cta" type="button" data-action="start">Quero descobrir o meu visto</button>
-          <p class="vf-cta__note">Grátis, sem documentos, 5 minutos.</p>
-        </div>
+        </article>
+        <article class="bento__card">
+          <h3>O que já conta a seu favor</h3>
+          <p>Diploma, cargos, prêmios, publicações: o que vira prova no seu processo.</p>
+        </article>
+        <article class="bento__card bento__card--accent">
+          <h3>O que falta, e quanto vale</h3>
+          <p>Os passos que mais sobem a sua nota, em ordem.</p>
+        </article>
       </div>
     </section>
 
-    <!-- Frase de destaque: as palavras acendem uma a uma ao rolar -->
     <section class="tagline" aria-label="Resumo">
-      <p class="tagline__text" data-tagline>Cada visto pede provas diferentes. O VisaFit mostra quais você já tem e quanto falta para as outras.</p>
+      <p class="tagline__text" data-tagline>Você não precisa ser famoso para morar nos EUA. Precisa saber qual visto o seu perfil já abre.</p>
     </section>
 
-    <section class="steps" aria-labelledby="steps-title">
-      <div class="steps__inner">
-        <h2 id="steps-title" class="steps__title">Como funciona</h2>
-        <ol class="steps__list">
-          <li><strong>Converse com o Lucas</strong><span>Perguntas sobre formação, carreira, conquistas e planos. A maioria você responde tocando numa opção.</span></li>
-          <li><strong>Veja o seu caminho</strong><span>O VisaFit calcula a nota de cada um dos 7 vistos e mostra em qual o seu perfil tem mais força.</span></li>
-          <li><strong>Leve o relatório</strong><span>Receba pelo WhatsApp ou baixe em PDF. Se fizer sentido, um especialista da LIV Immigration Law fala com você.</span></li>
-        </ol>
+    <section class="contrast" aria-labelledby="steps-title">
+      <div class="contrast__inner" id="como-funciona">
+        <div class="steps">
+          <h2 id="steps-title" class="steps__title">Como funciona</h2>
+          <ol class="steps__list">
+            <li><strong>Converse com o Lucas</strong><span>Perguntas sobre formação, carreira, conquistas e planos. A maioria você responde tocando numa opção.</span></li>
+            <li><strong>Veja o seu caminho</strong><span>O VisaFit calcula a nota de cada um dos 7 vistos e mostra em qual o seu perfil tem mais força.</span></li>
+            <li><strong>Leve o relatório</strong><span>Receba pelo WhatsApp ou baixe em PDF. Se fizer sentido, um especialista da LIV Immigration Law fala com você.</span></li>
+          </ol>
+        </div>
+        <figure class="guide">
+          <img src="/assets/lucas-2.jpg" alt="Lucas, do Rumo EUA" width="320" height="320" loading="lazy">
+          <figcaption class="glass glass--light">
+            <strong>Lucas, do Rumo EUA</strong>
+            <span>É quem faz as perguntas na conversa e monta o seu relatório no fim.</span>
+          </figcaption>
+        </figure>
       </div>
-    </section>
 
-    <section class="landing-info" aria-labelledby="visas-title">
-      <div class="landing-info__inner">
-        <h2 id="visas-title">Os 7 vistos que o VisaFit avalia</h2>
+      <div class="contrast__inner" id="vistos">
+        <h2 class="contrast__title">Os 7 vistos que o VisaFit avalia</h2>
         <dl class="visa-list">
           <div><dt>EB-2 NIW</dt><dd>Green card para profissionais com pós-graduação ou experiência de destaque, cujo trabalho tem interesse nacional para os EUA.</dd></div>
           <div><dt>EB-1A</dt><dd>Green card para quem comprova habilidade extraordinária na própria área.</dd></div>
@@ -162,27 +197,35 @@
           <div><dt>E-2</dt><dd>Visto de investidor para cidadãos de países com tratado que investem num negócio americano.</dd></div>
           <div><dt>H-1B</dt><dd>Visto de trabalho com oferta de empresa americana, para cargos que exigem graduação.</dd></div>
         </dl>
+      </div>
 
-        <h2 class="faq__title">Perguntas comuns</h2>
+      <div class="contrast__inner" id="perguntas">
+        <h2 class="contrast__title">Perguntas comuns</h2>
         <dl class="faq">
           <div><dt>Preciso pagar?</dt><dd>Não. A avaliação e o relatório são gratuitos.</dd></div>
           <div><dt>Preciso mandar documentos?</dt><dd>Não. Você só responde perguntas, a maioria tocando numa opção.</dd></div>
           <div><dt>E se eu não tiver um currículo extraordinário?</dt><dd>Os 7 vistos cobrem trabalho, talento, negócios, investimento e família. Muita gente se encaixa em mais de um.</dd></div>
           <div><dt>Quanto tempo leva?</dt><dd>Cerca de 5 minutos. Você pode voltar e mudar uma resposta antes de ver o resultado.</dd></div>
           <div><dt>O que vocês fazem com o meu contato?</dt><dd>Usamos para enviar o seu relatório e, se fizer sentido para o seu caso, para um especialista da LIV Immigration Law falar com você.</dd></div>
-          <div><dt>Isso substitui um advogado?</dt><dd>Não. É uma triagem inicial. Se fizer sentido, um especialista da LIV Immigration Law pode falar com você.</dd></div>
+          <div><dt>Isso substitui um advogado?</dt><dd>Não. É uma triagem inicial e educativa.</dd></div>
         </dl>
-
-        <div class="landing-close">
-          <p class="landing-info__close">Em 5 minutos você sabe por onde começar.</p>
-          <div>
-            <button class="vf-cta" type="button" data-action="start">Quero descobrir o meu visto</button>
-            <p class="vf-cta__note">Grátis, sem documentos, 5 minutos.</p>
-          </div>
-        </div>
-        <p class="landing__fine">Triagem inicial e educativa. Não substitui a análise de um advogado de imigração.</p>
       </div>
     </section>
+
+    <footer class="lp-foot">
+      <p class="lp-foot__mark" aria-hidden="true">VisaFit</p>
+      <div class="lp-foot__cta">
+        <p class="lp-foot__title">Em 5 minutos você sabe por onde começar.</p>
+        <button class="vf-cta vf-cta--big" type="button" data-action="start"><span>Quero descobrir o meu visto</span></button>
+        <p class="vf-cta__note">Grátis, sem documentos, 5 minutos.</p>
+      </div>
+      <div class="lp-foot__bar">
+        <p>Triagem inicial e educativa. Não substitui a análise de um advogado de imigração.</p>
+        <p class="lp-foot__links"><a href="https://www.instagram.com/rumo.eua/" target="_blank" rel="noopener">Instagram</a><a href="https://www.youtube.com/channel/UC2X36ANZFVw_7cmZZXeIi6w" target="_blank" rel="noopener">YouTube</a></p>
+        <p class="lp-foot__copy">© 2026 Rumo EUA</p>
+      </div>
+    </footer>
+    </div>
     <section class="flow" aria-label="Avaliação">
       <div class="layout">
         <section id="chat-pane" class="chat-pane" aria-label="Conversa com o guia">
