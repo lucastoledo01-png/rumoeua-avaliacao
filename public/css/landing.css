@@ -332,3 +332,30 @@ body[data-view="intro"] .landing__demo { width: 100%; max-width: 440px; }
 body[data-view="intro"] .landing__copy { max-width: 1040px; }
 body[data-view="intro"] .landing__title { max-width: none; text-wrap: balance; }
 .chips .glass--chip { white-space: nowrap; }
+
+/* ── Ajustes de 18/12 (3) ── */
+/* Desktop volta às duas colunas; o topo centralizado fica só no celular */
+@media (min-width: 960px) {
+  body[data-view="intro"] .landing { grid-template-columns: 7fr 5fr; justify-items: stretch; align-items: center; gap: 64px; }
+  body[data-view="intro"] .landing__copy { text-align: left; max-width: none; }
+  body[data-view="intro"] .landing__title { font-size: 60px; line-height: 60px; text-wrap: initial; }
+  body[data-view="intro"] .landing__lede { margin-left: 0; margin-right: 0; max-width: 560px; }
+  body[data-view="intro"] .landing__actions { grid-template-columns: auto 1fr; justify-items: start; justify-content: start; }
+  body[data-view="intro"] .landing__guide { justify-content: start; }
+  body[data-view="intro"] .landing__demo { max-width: none; }
+}
+/* Frase de resumo: centralizada, quebra equilibrada (duas linhas no desktop) */
+body[data-view="intro"] .tagline__text { margin: 0 auto; text-align: center; text-wrap: balance; max-width: 1100px; }
+@media (min-width: 960px) { body[data-view="intro"] .tagline__text { font-size: 48px; line-height: 56px; } }
+/* Perguntas comuns: bloco branco próprio, separado dos vistos */
+.contrast { isolation: isolate; }
+#perguntas { position: relative; border-top: 0; margin-top: 32px; }
+#perguntas::before {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw);
+  background: #FFFFFF; border-radius: 48px 48px 0 0; box-shadow: 0 -24px 48px -32px rgba(21, 41, 64, .25);
+}
+@media (min-width: 960px) { #perguntas::before { border-radius: 64px 64px 0 0; } }
+@media (min-width: 960px) {
+  body[data-view="intro"] .tagline__text { max-width: none; font-size: 44px; line-height: 52px; }
+  body[data-view="intro"] .tagline__text .l { display: block; }
+}

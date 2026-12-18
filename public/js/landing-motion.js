@@ -5,9 +5,12 @@ export function initLandingMotion(root = document) {
   const tagline = root.querySelector('[data-tagline]');
   if (tagline && !tagline.dataset.split) {
     tagline.dataset.split = '1';
-    const words = tagline.textContent.trim().split(/\s+/);
-    tagline.setAttribute('aria-label', tagline.textContent.trim());
-    tagline.innerHTML = words.map(w => `<span class="w" aria-hidden="true">${w.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}</span>`).join(' ');
+    const text = tagline.textContent.trim();
+    tagline.setAttribute('aria-label', text);
+    const esc = w => w.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    // Uma frase por linha no desktop (.l vira bloco a partir de 960px).
+    const sentences = text.match(/[^.!?]+[.!?]*/g).map(t => t.trim());
+    tagline.innerHTML = sentences.map(t => `<span class="l">${t.split(/\s+/).map(w => `<span class="w" aria-hidden="true">${esc(w)}</span>`).join(' ')}</span>`).join(' ');
   }
   if (reduced || !('IntersectionObserver' in window)) {
     tagline?.querySelectorAll('.w').forEach(w => w.classList.add('is-on'));
