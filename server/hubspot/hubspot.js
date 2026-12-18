@@ -397,6 +397,9 @@ function mapHabCriteria(p) {
 
 // Status do funil aceitos (fonte única). Nunca enviar vazio/nulo/ausente.
 const RESPONSE_TYPES = ['staged', 'completed'];
+// O VisaFit grava o status na propriedade PRÓPRIA dele (criada em 18/12/2026, a única que não
+// vem do VisaMatch): é o gatilho que separa os workflows dos dois. Nunca escreve a do VisaMatch.
+export const RESPONSE_PROP = 'visafit_response_type';
 
 // Junta as duas respostas livres sobre experiência fora das três empresas.
 // Rotuladas quando vêm as duas, para quem lê no CRM saber de qual pergunta é cada.
@@ -411,7 +414,7 @@ function buildHubSpotProperties(nome, email, phone, visto, score, profile, utm, 
   // Interrompe o envio quando o status não é determinável — não usa fallback vazio
   // nem default 'completed'. O chamador deve registrar o erro e reprocessar.
   if (!RESPONSE_TYPES.includes(responseType)) {
-    throw new Error(`visamatch_response_type inválido: "${responseType}" (esperado: staged | completed)`);
+    throw new Error(`visafit_response_type inválido: "${responseType}" (esperado: staged | completed)`);
   }
   const p = profile || {};
   // Histórico ordenado do mais recente para o mais antigo. Sempre 3 posições, para
@@ -650,10 +653,10 @@ function buildHubSpotProperties(nome, email, phone, visto, score, profile, utm, 
     utm_affiliatetype: utm?.utm_affiliatetype || '',
     utm_affiliatename: utm?.utm_affiliatename || '',
 
-    // Propriedade ÚNICA e OFICIAL do funil VisaMatch no HubSpot (staged|completed).
+    // Status do funil do VisaFit (visafit_response_type), separado do VisaMatch.
     // A antiga typeform_response_type NÃO é mais escrita pelo VisaMatch (pode ser
     // usada por outros fluxos — não a tocamos, apenas deixamos de participar dela).
-    visamatch_response_type: responseType,
+    [RESPONSE_PROP]: responseType,
   };
 
   return Object.fromEntries(
@@ -703,9 +706,9 @@ async function _doRequest(token, method, url, properties) {
       .filter(e => e.code === 'INVALID_OPTION' || e.code === 'READ_ONLY_VALUE')
       .map(e => e.context?.propertyName?.[0]).filter(Boolean);
     // NUNCA remove silenciosamente a propriedade de status: se o HubSpot rejeitar
-    // visamatch_response_type, isso é falha real (deixaria o funil em branco).
+    // visafit_response_type, isso é falha real (deixaria o funil em branco).
     // Retorna erro para registro e reprocessamento.
-    const STATUS_PROPS = ['visamatch_response_type'];
+    const STATUS_PROPS = [RESPONSE_PROP];
     if (badFields.some(f => STATUS_PROPS.includes(f))) {
       return { ok: false, status: res.status, text, statusRejected: true };
     }
@@ -789,19 +792,19 @@ async function upsertContact(token, properties) {
 }
 
 // Lê o status atual do funil VisaMatch do contato (para impedir regressões de estado).
-// Considera EXCLUSIVAMENTE visamatch_response_type. A antiga typeform_response_type
+// Considera EXCLUSIVAMENTE visafit_response_type. A antiga typeform_response_type
 // NÃO é consultada nem usada como fallback (pode conter valor legado de outro fluxo).
 async function getContactResponseType(token, email) {
   try {
     const id = await resolveHubSpotId(token, email);
     if (!id) return { id: null, status: null };
     const r = await fetch(
-      `https://api.hubapi.com/crm/v3/objects/contacts/${id}?properties=visamatch_response_type`,
+      `https://api.hubapi.com/crm/v3/objects/contacts/${id}?properties=${RESPONSE_PROP}`,
       { headers: { 'Authorization': `Bearer ${token}` } }
     );
     if (!r.ok) return { id, status: null };
     const b = await r.json();
-    const status = b.properties?.visamatch_response_type || null;
+    const status = b.properties?.[RESPONSE_PROP] || null;
     return { id, status };
   } catch (e) {
     return { id: null, status: null };

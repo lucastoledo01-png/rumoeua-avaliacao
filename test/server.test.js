@@ -123,7 +123,8 @@ test('HubSpot: propriedades do VisaMatch, status completed, sem campo vazio', ()
   const props = buildHubSpotProperties('Ana Souza', 'ana@exemplo.com', '+5511987654321', 'EB-2 NIW', 75, PROFILE_NIW, { utm_source: 'instagram' }, 'completed');
   assert.equal(props.firstname, 'Ana');
   assert.equal(props.lastname, 'Souza');
-  assert.equal(props.visamatch_response_type, 'completed');
+  assert.equal(props.visafit_response_type, 'completed');
+  assert.equal(props.visamatch_response_type, undefined);
   assert.equal(props.visamatch_score, 75);
   assert.equal(props.utm_source, 'instagram');
   assert.ok(Object.values(props).every(v => v !== '' && v !== undefined));
@@ -149,7 +150,7 @@ test('syncHubspot: envia completed, grava id e nota; erro vira hubspot_status=er
     assert.equal(upd.hubspot_status, 'enviado', JSON.stringify({ upd, seen: seen.map(s => s.method + ' ' + s.url) }));
     assert.equal(upd.hubspot_contact_id, '999');
     const sent = seen.find(c => c.method !== 'GET' && c.url.includes('/crm/v3/objects/contacts') && !c.url.includes('search'));
-    assert.equal(JSON.parse(sent.body).properties.visamatch_response_type, 'completed');
+    assert.equal(JSON.parse(sent.body).properties.visafit_response_type, 'completed');
     assert.ok(seen.some(c => c.url.includes('/notes')));
     globalThis.fetch = async () => new Response('boom', { status: 500 });
     await syncHubspot({ token: 't', store: st, leadId: 'l2', nome: 'B', email: 'b@exemplo.com', whatsapp: '+5511987654321', diag, profile: {}, utm: {} });
