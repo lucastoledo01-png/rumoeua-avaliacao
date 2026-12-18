@@ -1,19 +1,22 @@
-// Liga tudo: estado da avaliação, laço de perguntas, relatório, lead e analytics.
+// Liga tudo: o fluxo do VisaMatch (fluxo.js) falando pelo chat, relatório, lead e analytics.
 import { CONFIG } from './config.js';
-import { BLOCKS, QUESTIONS, MESSAGES } from './script.js';
-import { visibleQuestions, buildProfile } from './mapping.js';
-import { computeResults, scoreDeltas, unlockedBadges, computeDiagnosis } from './results.js';
-import { firstName, cleanName, tratamento } from './text.js';
+import { MESSAGES } from './script.js';
+import { firstName, tratamento } from './text.js';
 import { createChat, Cancelled } from './chat.js';
 import { createReport } from './report.js';
 import { appendLeadCard } from './lead.js';
-import { canEdit, afterMessages, shouldFailOpen, milestoneBump } from './flow.js';
+import { canEdit, shouldFailOpen } from './flow.js';
 import { formatWhatsapp } from './validate.js';
 import { captureUtms } from './utm.js';
 import { track } from './analytics.js';
-import { buildWhatsappText, whatsappLink } from './whatsapp.js';
+import { whatsappLink } from './whatsapp.js';
 import { renderDemo, renderHeroCard, renderScoreBars, animateHeroCard, heroChipTexts } from './demo.js';
 import { initLandingMotion } from './landing-motion.js';
+import { criarFluxo, novoEstado, ATALHO } from './fluxo.js';
+import { validaMesAno, validaDataNascimento } from './fluxo-dados.js';
+import { NOTA_PASSAPORTE } from './diagnostico.js';
+import { notasDoPerfil, badgesDoPerfil, diagnosticoDoPerfil, camposDoPerfil, textoWhatsapp } from './resultado.js';
+import { scoreDeltas } from './results.js';
 
 const $ = sel => document.querySelector(sel);
 const body = document.body;
@@ -24,28 +27,27 @@ const prefersReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduc
 const report = createReport($('#report'));
 
 const state = {
-  answers: {},
-  memo: {},                  // respostas antigas, para pré-marcar depois de uma edição
-  results: computeResults({}),
+  notas: notasDoPerfil(novoEstado()),
   badges: [],
   seenBadges: new Set(),     // badges que já ganharam toast (não repete depois de editar)
   firedDynamic: new Set(),
   stage: 'flow',
   sending: false,            // lead em envio: bloqueia o lápis
   reportSeen: false,         // a pessoa já abriu o relatório (celular) por conta própria
+  final: null,               // resultado do fluxo (montarResultado), no fim
+  diag: null,
 };
 let runId = 0;
+let fluxo = null;
+const S = () => fluxo?.S ?? novoEstado();
 
-const SHORT = { 'EB-2 NIW': 'NIW', 'Family Based': 'FAMILY' };
-const shortName = visto => SHORT[visto] ?? visto;
-const FIELD_OF = { nome: 'nome', objetivo: 'objetivo', profissao: 'profissao', formacao: 'formacao' };
 
 const chat = createChat({
   root: $('#chat'),
   avatar: $('#guide-avatar'),
   guideName: CONFIG.guide.name,
   vars: () => {
-    const nome = state.answers.nome ?? state.memo.nome ?? '';
+    const nome = S().profile.nomeCompleto ?? S().nome ?? '';
     return { nome: firstName(nome), tratamento: tratamento(nome, CONFIG.guide.name) };
   },
   onEdit: qId => editFrom(qId),
@@ -55,29 +57,22 @@ const chat = createChat({
 });
 
 // ── Utilidades ──────────────────────────────────────────────────
-function labelFor(q, value) {
-  if (q.type === 'text') return cleanName(value);
-  const label = v => q.options.find(o => o.value === v)?.label ?? v;
-  return Array.isArray(value) ? value.map(label).join(', ') : label(value);
-}
-
 function setStage(stage) {
   state.stage = stage;
   body.dataset.stage = stage;
 }
 
-// Barra de progresso: as 10 primeiras respostas pesam 2, as seguintes 1,2 (anda mais rápido no começo).
-const weight = k => 2 * Math.min(k, 10) + 1.2 * Math.max(k - 10, 0);
 function setProgress(pct) {
   const bar = $('#progress');
   bar.querySelector('.progress__bar').style.width = `${pct}%`;
   bar.setAttribute('aria-valuenow', String(Math.round(pct)));
 }
-function updateProgress() {
-  const visible = visibleQuestions(state.answers);
-  const answered = visible.filter(q => q.id in state.answers).length;
-  setProgress((85 * weight(answered)) / weight(visible.length));
-  report.setLockProgress(visible.length ? answered / visible.length : 0);
+// A barra do fluxo vai de 0 a 100 até o resultado; na tela ela ocupa 0 a 85 (o resto é
+// análise e lead). O borrão do relatório acompanha.
+function progressoDoFluxo(pct) {
+  const frac = Math.max(0, Math.min(100, pct)) / 100;
+  setProgress(85 * frac);
+  report.setLockProgress(frac);
 }
 
 // O relatório vira uma entrada no histórico: o Voltar do navegador (ou do celular)
@@ -110,59 +105,29 @@ function returnToConversation() {
   focusable?.focus({ preventScroll: true });
 }
 
-// ── Cada resposta ───────────────────────────────────────────────
-async function handleAnswer(q, value, index) {
-  state.answers[q.id] = value;
-  delete state.memo[q.id];
-
-  // 1. recalcula
-  const prev = state.results;
-  state.results = computeResults(state.answers);
-  const deltas = scoreDeltas(prev.visas, state.results.visas);
-  state.badges = unlockedBadges(state.answers, state.results);
+// ── Cada etapa respondida ───────────────────────────────────────
+// Recalcula notas e badges a partir de S.profile, atualiza o relatório e salva a parcial.
+function atualizarRelatorio({ celebrar = true } = {}) {
+  const s = S();
+  const prev = state.notas;
+  state.notas = notasDoPerfil(s);
+  state.badges = badgesDoPerfil(s, state.notas);
   const fresh = state.badges.filter(id => !state.seenBadges.has(id));
   fresh.forEach(id => state.seenBadges.add(id));
-
-  // 2. relatório
-  if (FIELD_OF[q.id]) report.setField(FIELD_OF[q.id], labelFor(q, value));
-  report.update(state.results, state.badges);
-
-  // 3. chips "+N VISTO"
+  for (const [campo, valor] of Object.entries(camposDoPerfil(s))) report.setField(campo, valor || '—');
+  report.update(state.notas, state.badges);
+  if (!celebrar) return;
+  const deltas = scoreDeltas(prev.visas, state.notas.visas);
   // Sem nome de visto: o relatório está bloqueado e o chip não pode entregar quem lidera.
   chat.showChips(deltas.slice(0, 1).map(d => `+${d.delta} pontos`));
   deltas.forEach(d => report.showDelta(d.visto, d.delta));
-
-  // 4. toasts das badges novas; o botão Relatório só conta marcos
   fresh.forEach(id => report.unlockBadge(id));
-  const blockQs = visibleQuestions(state.answers).filter(x => x.block === q.block);
-  const blockDone = blockQs[blockQs.length - 1]?.id === q.id && blockQs.every(x => x.id in state.answers);
-  report.bumpTab(milestoneBump({ freshBadges: fresh.length, blockDone }));
-
-  updateProgress();
-
-  // 6. analytics (antes das mensagens, que podem ser canceladas por uma edição)
-  track('rumo_step', { index, question_id: q.id, block: q.block });
+  report.bumpTab(fresh.length);
   fresh.forEach(id => track('rumo_badge', { badge_id: id }));
-
-  // 5. mensagens: depois da pergunta, dinâmicas e fim de bloco
-  const msgs = [...afterMessages(MESSAGES, q.id, state.reportSeen)];
-  await chat.say(msgs);
-  if (msgs.some(m => m.includes('data-onboarding'))) report.onboarding();
-  await sayDynamic();
-  if (blockDone) {
-    const n = BLOCKS.findIndex(b => b.id === q.block) + 1;
-    chat.system(`Bloco ${n} de ${BLOCKS.length} concluído`);
-    await chat.say([MESSAGES.blockDone[q.block]]);
-    // Número ao vivo: quem lidera até aqui (menos no último bloco, que leva à revelação).
-    // Aviso genérico, uma vez só: o nome do visto que lidera fica para o fim.
-    if (state.results.top && n < BLOCKS.length && !state.firedDynamic.has('leader')) {
-      state.firedDynamic.add('leader');
-      await chat.say([MESSAGES.dynamic.leader]);
-    }
-  }
 }
 
-async function sayDynamic() {
+// Falas dinâmicas entre as perguntas (sem nome de visto). Cada uma, uma vez só.
+async function falasDinamicas() {
   const once = async (key, cond, extra) => {
     if (state.firedDynamic.has(key) || !cond) return;
     state.firedDynamic.add(key);
@@ -171,12 +136,63 @@ async function sayDynamic() {
   const n = state.badges.length;
   await once('firstBadge', n >= 1);
   await once('fiveBadges', n >= 5, { n });
-  const visible = visibleQuestions(state.answers);
-  const answered = visible.filter(q => q.id in state.answers).length;
-  await once('halfway', answered >= Math.ceil(visible.length / 2) && answered < visible.length);
-  const strong = state.results.visas.find(v => v.applicable && v.score >= 70);
-  await once('strongVisa', Boolean(strong));
+  await once('halfway', (S().prog ?? 0) >= 50);
+  await once('strongVisa', state.notas.visas.some(v => v.applicable && v.score >= 70));
 }
+
+// ── Adaptador do fluxo para o chat ──────────────────────────────
+const MASCARA = { mesAno: 'mm/aaaa', dataNasc: 'dd/mm/aaaa' };
+function perguntaDoChat(p) {
+  const id = `h${p.idx}`;
+  const agora = new Date();
+  switch (p.tipo) {
+    case 'opcoes':
+      return { id, type: 'single', options: p.opcoes.map(o => ({ value: o, label: o })) };
+    case 'multipla':
+      return { id, type: 'multi', allowEmpty: true, options: p.opcoes.map(o => ({ value: o, label: o })) };
+    case 'mesAno':
+      return { id, type: 'masked', mask: MASCARA.mesAno, current: Boolean(p.atual), validate: v => validaMesAno(v, agora) };
+    case 'dataNasc':
+      return { id, type: 'masked', mask: MASCARA.dataNasc, validate: v => validaDataNascimento(v, agora) };
+    default: // texto e textoAtalho
+      return {
+        id, type: 'text', free: true, maxLength: 500,
+        placeholder: p.exemplo ? `Ex.: ${p.exemplo}` : 'Digite aqui',
+        autocomplete: p.etapa === 'contact_name' ? 'name' : 'off',
+        autocapitalize: p.modo === 'nome' ? 'words' : 'sentences',
+        shortcut: p.tipo === 'textoAtalho' ? p.atalho : undefined,
+      };
+  }
+}
+
+const io = {
+  dizer: html => chat.say([html]),
+  fato: (icone, html) => chat.say([html], {}, { variant: 'fact', icon: icone }),
+  alerta: html => chat.say([html], {}, { variant: 'alert' }),
+  pensar: () => {},
+  pausa: () => {},
+  async perguntar(p) {
+    await falasDinamicas();
+    const valor = await chat.ask(perguntaDoChat(p));
+    if (p.tipo === 'textoAtalho' && valor && valor.shortcut) return ATALHO;
+    return valor;
+  },
+  resposta(rotulo, idx) {
+    chat.addUserBubble(`h${idx}`, rotulo, '', { editable: true });
+  },
+  // Começo de uma etapa: a anterior terminou (o S.profile já tem a resposta).
+  marcar(idx, etapa) {
+    chat.marker(`h${idx}`);
+    if (idx > 0) {
+      atualizarRelatorio();
+      track('rumo_step', { index: idx, step: etapa });
+      salvarParcial();
+    }
+  },
+  progresso: pct => progressoDoFluxo(pct),
+  fim: (s, final) => finish(final),
+  erro: err => { console.error('[fluxo]', err); },
+};
 
 // Selos ao lado do cartão: um nasce embaixo, sobe e some; o próximo entra em seguida.
 function startChips(root, texts) {
@@ -202,65 +218,57 @@ function startChips(root, texts) {
   setInterval(() => { if (!document.hidden) spawn(); }, 1600);
 }
 
-// ── Laço principal ──────────────────────────────────────────────
-async function run() {
-  const my = ++runId;
-  try {
-    for (;;) {
-      const next = visibleQuestions(state.answers).find(q => !(q.id in state.answers));
-      if (!next) break;
-      const prev = state.answers[next.id] ?? state.memo[next.id];
-      const value = await chat.ask(next, prev);
-      if (my !== runId) return;
-      chat.addUserBubble(next.id, labelFor(next, value), next.title);
-      const index = visibleQuestions({ ...state.answers, [next.id]: value }).findIndex(q => q.id === next.id) + 1;
-      await handleAnswer(next, value, index);
-      if (my !== runId) return;
-    }
-    await finish(my);
-  } catch (err) {
-    if (!(err instanceof Cancelled)) throw err;
-  }
-}
-
-async function finish(my) {
+// ── Fim da conversa ─────────────────────────────────────────────
+async function finish(final) {
+  const my = runId;
+  state.final = final;
+  atualizarRelatorio({ celebrar: false });
+  salvarParcial({ agora: true });
   report.endNudge(); // perguntas acabaram: o empurrão para o relatório não faz mais sentido
   setProgress(85);
 
-  // 1. "Ver meu resultado" (o lápis continua valendo até aqui)
-  await chat.say([MESSAGES.readyForResult]);
-  if (my !== runId) return;
-  await chat.choose([{ value: 'go', label: MESSAGES.resultCta }], { id: '__result', label: MESSAGES.resultCta });
-  if (my !== runId) return;
-  chat.addUserBubble('__result', MESSAGES.resultCta, '', { editable: false });
-
-  // 2. análise
-  setStage('analyzing');
-  report.startAnalysis();
-  setProgress(90);
-  setStatus('analisando…');
   try {
-    await chat.analyze(MESSAGES.analysis, prefersReduced() ? 600 : 2400);
-  } finally {
-    report.stopAnalysis();
-    setStatus('online');
-  }
-  if (my !== runId) return;
+    // 1. "Ver meu resultado" (o lápis continua valendo até aqui)
+    await chat.say([MESSAGES.readyForResult]);
+    if (my !== runId) return;
+    chat.marker('__result');
+    await chat.choose([{ value: 'go', label: MESSAGES.resultCta }], { id: '__result_choice', label: MESSAGES.resultCta });
+    if (my !== runId) return;
+    chat.addUserBubble('__result_bubble', MESSAGES.resultCta, '', { editable: false });
 
-  // 3. revelação
-  setStage('reveal');
-  const { top } = state.results;
-  report.revealPath(top);
-  // O diagnóstico de verdade já entra (borrado) e o cadeado diz o que vai abrir.
-  const diag = computeDiagnosis(state.answers, state.results);
-  report.setDiagnosis(diag);
-  report.setLockText(lockTextAfterReveal(diag));
-  report.celebrate();
-  report.tabReady();
-  track('rumo_path_reveal', { visto: top?.visto ?? null, label: top?.label ?? null });
-  await chat.say(MESSAGES.beforeLead);
-  if (my !== runId) return;
-  onFinish();
+    // 2. análise
+    setStage('analyzing');
+    report.startAnalysis();
+    setProgress(90);
+    setStatus('analisando…');
+    try {
+      await chat.analyze(MESSAGES.analysis, prefersReduced() ? 600 : 2400);
+    } finally {
+      report.stopAnalysis();
+      setStatus('online');
+    }
+    if (my !== runId) return;
+
+    // 3. revelação: o visto principal do VisaMatch (maior nota entre os compatíveis)
+    setStage('reveal');
+    state.notas = notasDoPerfil(S(), final);
+    report.update(state.notas, state.badges);
+    const { top } = state.notas;
+    report.revealPath(top);
+    // O diagnóstico de verdade já entra (borrado) e o cadeado diz o que vai abrir.
+    state.diag = diagnosticoDoPerfil(S(), { final, ...state.notas });
+    report.setDiagnosis(state.diag);
+    report.setLockText(lockTextAfterReveal(state.diag));
+    report.celebrate();
+    report.tabReady();
+    track('rumo_path_reveal', { visto: top?.visto ?? null, label: top?.label ?? null });
+    if (final.notaPassaporte) await chat.say([NOTA_PASSAPORTE], {}, { variant: 'alert' });
+    await chat.say(MESSAGES.beforeLead);
+    if (my !== runId) return;
+    onFinish();
+  } catch (err) {
+    if (!(err instanceof Cancelled)) throw err;
+  }
 }
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -291,17 +299,47 @@ function utmParams() {
 }
 
 function buildPayload(contact) {
-  const { visas, top } = state.results;
+  const s = S();
+  const final = state.final;
   return {
-    lead: { nome: cleanName(state.answers.nome), email: contact.email, whatsapp: contact.whatsapp },
-    answers: visibleQuestions(state.answers).filter(q => q.id in state.answers).map(q => ({ id: q.id, value: state.answers[q.id] })),
-    profile: buildProfile(state.answers),
-    results: visas.map(({ visto, score, label, classificacao, partner, applicable }) => ({ visto, score, label, classificacao, partner, applicable })),
-    top: top ? { visto: top.visto, score: top.score, label: top.label, classificacao: top.classificacao, partner: top.partner } : null,
-    badges: state.badges,
+    sessionId: sessionId(),
+    lead: { email: contact.email, whatsapp: contact.whatsapp, country: contact.country, nomeCompleto: s.profile.nomeCompleto ?? '' },
+    profile: s.profile,
+    visto: s.visto,
+    vistos: final?.vistos ?? s.vistos,
+    localScores: final?.localScores ?? {},
     utm: utmParams(),
-    meta: { version: 1, ts: new Date().toISOString(), ua: navigator.userAgent },
   };
+}
+
+// ── Conversa parcial (/api/session) ─────────────────────────────
+// Um id por conversa, guardado na aba. Cada etapa respondida vai ao servidor (debounce
+// de 800 ms, sem esperar resposta e sem travar nada se falhar).
+const SESSION_KEY = 'visafit-session-id';
+let sessaoAtual = '';
+function sessionId() {
+  if (sessaoAtual) return sessaoAtual;
+  try { sessaoAtual = sessionStorage.getItem(SESSION_KEY) || ''; } catch { /* sem storage */ }
+  if (!sessaoAtual) {
+    sessaoAtual = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
+    try { sessionStorage.setItem(SESSION_KEY, sessaoAtual); } catch { /* ok */ }
+  }
+  return sessaoAtual;
+}
+let parcialTimer = 0;
+function salvarParcial({ agora = false } = {}) {
+  clearTimeout(parcialTimer);
+  const enviar = () => {
+    const s = S();
+    const body = {
+      sessionId: sessionId(), step: s.step, nomeCompleto: s.profile.nomeCompleto ?? '',
+      profile: s.profile, vistos: s.vistos, visto: s.visto, utm: utmParams(),
+    };
+    fetch('/api/session', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true,
+    }).catch(() => { /* parcial: falha ignorada */ });
+  };
+  if (agora) enviar(); else parcialTimer = setTimeout(enviar, 800);
 }
 
 function setSending(on) {
@@ -350,6 +388,8 @@ async function flushPendingLead() {
   flushTries++;
   if ((await postLead(payload)) === 200) {
     try { localStorage.removeItem(PENDING_KEY); } catch { /* ok */ }
+    // O lead só conta quando o servidor aceita: aqui, no reenvio que deu certo.
+    track('rumo_lead_submit', { visto: payload.visto ?? null, queued: true });
   } else {
     scheduleFlush();
   }
@@ -381,22 +421,22 @@ async function submitLead(contact) {
 }
 
 async function unlockAfterLead(contact, { queued = false } = {}) {
-  const { top } = state.results;
+  const { top } = state.notas;
   runId++;
   setStage('done');
   setProgress(100);
   // O card some e vira a bolha da pessoa com o contato (ajuda a notar erro de digitação).
   $('#chat [data-lead-card]')?.remove();
   chat.addUserBubble('__lead', `${contact.email} · ${formatWhatsapp(contact.whatsapp)}`, '', { editable: false });
-  const diag = computeDiagnosis(state.answers, state.results);
-  report.setDiagnosis(diag);
+  report.setDiagnosis(state.diag);
   report.unlockReport();
   const reportItem = $('[data-wa-report]');
   if (reportItem) reportItem.textContent = 'Relatório completo liberado';
-  const link = whatsappLink(CONFIG.cta.whatsapp, buildWhatsappText({ answers: state.answers, results: state.results, diagnosis: diag, brand: CONFIG.brand.name }));
+  const link = linkWhatsapp();
   report.setCta(link, () => track('rumo_cta_click', { origem: 'relatorio' }));
   report.tabReady();
-  track('rumo_lead_submit', { visto: top?.visto ?? null, label: top?.label ?? null, partner: top?.partner ?? null, queued });
+  // Lead conta só com o servidor aceitando (200). Na fila, conta quando o reenvio der certo.
+  if (!queued) track('rumo_lead_submit', { visto: top?.visto ?? null, label: top?.label ?? null, partner: top?.partner ?? null, queued: false });
   try {
     await chat.say(queued ? [MESSAGES.leadQueued, MESSAGES.afterLead[1]] : MESSAGES.afterLead);
     await finalChoices();
@@ -405,12 +445,14 @@ async function unlockAfterLead(contact, { queued = false } = {}) {
   }
 }
 
+function linkWhatsapp() {
+  return whatsappLink(CONFIG.cta.whatsapp, textoWhatsapp({ S: S(), top: state.notas.top, diagnostico: state.diag, marca: CONFIG.brand.name }));
+}
+
 // Fim da conversa sempre com um próximo passo.
 async function finalChoices() {
-  const { top } = state.results;
   const options = [{ value: 'diagnosis', label: MESSAGES.finalOptions.diagnosis }];
-  const diag = computeDiagnosis(state.answers, state.results);
-  const link = whatsappLink(CONFIG.cta.whatsapp, buildWhatsappText({ answers: state.answers, results: state.results, diagnosis: diag, brand: CONFIG.brand.name }));
+  const link = linkWhatsapp();
   if (link) options.push({ value: 'specialist', label: MESSAGES.finalOptions.specialist, href: link });
   while (options.length) {
     const choice = await chat.choose(options, { id: '__final', label: 'Próximo passo' });
@@ -428,24 +470,20 @@ async function finalChoices() {
 }
 
 // ── Edição pelo lápis ───────────────────────────────────────────
+// O balão da resposta guarda o índice do snapshot da etapa (h<idx>). Voltar apaga a
+// conversa dali em diante e roda o fluxo de novo a partir do snapshot (rebobinaPara).
 function editFrom(qId) {
-  if (!canEdit(state)) return;
+  if (!canEdit(state) || !fluxo) return;
+  const idx = Number(String(qId).replace(/^h/, ''));
+  if (!Number.isInteger(idx) || !S().history[idx]) return;
   runId++;
-  chat.truncateFrom(qId);
-  const idx = QUESTIONS.findIndex(q => q.id === qId);
-  for (const q of QUESTIONS.slice(idx)) {
-    if (q.id in state.answers) {
-      state.memo[q.id] = state.answers[q.id];
-      delete state.answers[q.id];
-      if (FIELD_OF[q.id]) report.setField(FIELD_OF[q.id], '—');
-    }
-  }
-  state.results = computeResults(state.answers);
-  state.badges = unlockedBadges(state.answers, state.results);
-  report.update(state.results, state.badges);
+  chat.truncateFrom(`h${idx}`);
+  $('#chat [data-lead-card]')?.remove();
+  state.final = null;
+  state.diag = null;
   if (state.stage !== 'flow') { setStage('flow'); report.resetPath(); report.lockReport(); report.stopAnalysis(); report.clearTab(); setStatus('online'); }
-  updateProgress();
-  run();
+  fluxo.rebobinar(idx);
+  atualizarRelatorio({ celebrar: false });
 }
 
 // ── Início ──────────────────────────────────────────────────────
@@ -456,19 +494,22 @@ async function start() {
   // Tela própria da ferramenta: muda o endereço (mantendo as UTMs) para o voltar do navegador levar à landing.
   if (location.pathname !== FLOW_PATH) history.pushState({ view: 'flow' }, '', FLOW_PATH + location.search);
   window.scrollTo({ top: 0 });
+  sessionId();
   track('rumo_start');
-  report.update(state.results, state.badges);
-  updateProgress();
+  report.update(state.notas, state.badges);
+  progressoDoFluxo(0);
   const my = runId;
   chat.system('Hoje');
-  chat.system('🔒 Suas respostas ficam só neste aparelho até você enviar o seu contato, no fim.', 'notice');
+  chat.system('🔒 As suas respostas são salvas com segurança enquanto você conversa e só são usadas para montar a sua avaliação.', 'notice');
   try {
     await chat.say(MESSAGES.intro);
   } catch (err) {
     if (!(err instanceof Cancelled)) throw err;
     return;
   }
-  if (my === runId) run();
+  if (my !== runId) return;
+  fluxo = criarFluxo({ io, utms: utmParams });
+  fluxo.iniciar();
 }
 
 function initStatic() {

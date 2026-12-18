@@ -72,7 +72,7 @@ export function criarFluxo({ io, agora = () => new Date(), utms = () => ({}) } =
   // Barra: só sobe, exceto quando forçada (volta do lápis e saída do bloco do L-1).
   const setProgress = (pct, forcar) => {
     S.prog = forcar ? pct : Math.max(S.prog || 0, pct);
-    io.progresso?.(S.prog);
+    io.progresso?.(S.prog, Boolean(forcar));
   };
   const mergeVistos = (...v) => { S.vistos = [...new Set([...(S.vistos || []), ...v])]; };
 
