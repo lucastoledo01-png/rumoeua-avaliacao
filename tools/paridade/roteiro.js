@@ -16,7 +16,7 @@ function escolher(opcoes, resposta, etapa) {
   throw new Error(`[${etapa}] resposta "${resposta}" não casa com uma única opção: ${JSON.stringify(opcoes)}`);
 }
 
-export async function rodarRoteiro(roteiro, { agora = AGORA_PADRAO, utms = {} } = {}) {
+export async function rodarRoteiro(roteiro, { agora = AGORA_PADRAO, utms = {}, marcar } = {}) {
   const fila = [...roteiro];
   const trilha = [];
   const falas = [];
@@ -49,6 +49,7 @@ export async function rodarRoteiro(roteiro, { agora = AGORA_PADRAO, utms = {} } 
         default: return String(r).trim();
       }
     },
+    marcar: (idx, etapa) => marcar?.(fluxo.S, idx, etapa),
     fim: async (_S, f) => { final = f; fim(); },
     erro: e => { erro = e; fim(); },
   };

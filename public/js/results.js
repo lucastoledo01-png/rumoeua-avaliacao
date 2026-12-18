@@ -66,15 +66,21 @@ export function computeResults(answers) {
   return { visas, top };
 }
 
-// Só conta o que a última resposta somou a um visto que JÁ estava em análise. Um visto que acaba
-// de entrar (ex.: EB-2 NIW depois de "Não" na cidadania) chega com a nota das respostas antigas,
-// e mostrar isso como "+20 pontos" atribuía o ganho à resposta errada.
+// "+N pontos" = o que a ÚLTIMA resposta somou à nota de um visto que está em análise agora.
+// Usa a nota bruta (raw) antes e depois, calculada para todos os vistos, e não a nota exibida:
+// um visto que acaba de entrar na análise (ex.: EB-2 NIW depois de "Não" na cidadania) chegava
+// com a nota das respostas antigas e aparecia como "+20". Auditoria: tools/auditoria/pontos.mjs.
+const limitar = n => Math.max(0, Math.min(100, n));
 export function scoreDeltas(prev = [], next = []) {
   return next
-    .map(n => ({ n, antes: prev.find(p => p.visto === n.visto) }))
-    .filter(({ antes }) => antes && antes.applicable !== false)
-    .map(({ n, antes }) => ({ visto: n.visto, delta: n.score - antes.score }))
-    .filter(d => d.delta > 0)
+    .map(n => {
+      const antes = prev.find(p => p.visto === n.visto);
+      if (n.applicable === false) return null;
+      if (n.raw !== undefined && antes?.raw !== undefined) return { visto: n.visto, delta: limitar(n.raw) - limitar(antes.raw) };
+      if (!antes || antes.applicable === false) return null;
+      return { visto: n.visto, delta: n.score - antes.score };
+    })
+    .filter(d => d && d.delta > 0)
     .sort((a, b) => b.delta - a.delta)
     .slice(0, 2);
 }
