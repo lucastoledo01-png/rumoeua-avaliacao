@@ -359,6 +359,8 @@ async function unlockAfterLead(contact, { queued = false } = {}) {
   const diag = computeDiagnosis(state.answers, state.results);
   report.setDiagnosis(diag);
   report.unlockReport();
+  const reportItem = $('[data-wa-report]');
+  if (reportItem) reportItem.textContent = 'Relatório completo liberado';
   const link = whatsappLink(CONFIG.cta.whatsapp, buildWhatsappText({ answers: state.answers, results: state.results, diagnosis: diag, brand: CONFIG.brand.name }));
   report.setCta(link, () => track('rumo_cta_click', { origem: 'relatorio' }));
   report.tabReady();
@@ -459,6 +461,21 @@ function initStatic() {
     started = true;
     start();
   }));
+  // Lista de conversas (WhatsApp Web): a prévia mostra a última fala do guia.
+  const preview = $('[data-wa-preview]');
+  const time = $('[data-wa-time]');
+  const chatList = $('#chat');
+  if (preview && chatList) {
+    new MutationObserver(() => {
+      const last = [...chatList.querySelectorAll('.msg--guide .bubble')].pop();
+      if (!last) return;
+      const copy = last.cloneNode(true);
+      copy.querySelectorAll('.bubble__meta').forEach(n => n.remove());
+      const text = copy.textContent.trim();
+      if (text) preview.textContent = text;
+      if (time) time.textContent = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date());
+    }).observe(chatList, { childList: true, subtree: true, characterData: true });
+  }
   // Voltar do navegador na conversa: recarrega a landing limpa.
   window.addEventListener('popstate', () => {
     if (location.pathname !== FLOW_PATH && body.dataset.view === 'flow') location.reload();

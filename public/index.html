@@ -61,6 +61,34 @@
     </div>
   </header>
 
+  <!-- Lista de conversas, como no WhatsApp Web (só no computador, durante a avaliação) -->
+  <aside class="wa-side" data-flow-only aria-label="Conversas">
+    <div class="wa-side__head">
+      <img src="/assets/visafit-mark.webp" alt="" width="40" height="40">
+      <strong>Conversas</strong>
+    </div>
+    <div class="wa-side__search" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+      <span>Pesquisar ou começar uma nova conversa</span>
+    </div>
+    <nav class="wa-list">
+      <button type="button" class="wa-chat" data-pane-tab="chat" aria-controls="chat-pane">
+        <img class="wa-chat__avatar" src="/assets/lucas-2.jpg" alt="" width="49" height="49" data-guide-photo>
+        <span class="wa-chat__body">
+          <span class="wa-chat__row"><strong data-guide-name>Lucas</strong><time data-wa-time></time></span>
+          <span class="wa-chat__preview" data-wa-preview>online</span>
+        </span>
+      </button>
+      <button type="button" class="wa-chat" data-pane-tab="report" aria-controls="report">
+        <span class="wa-chat__avatar wa-chat__avatar--mark"><img src="/assets/visafit-mark.webp" alt="" width="34" height="34"></span>
+        <span class="wa-chat__body">
+          <span class="wa-chat__row"><strong>Seu relatório VisaFit</strong></span>
+          <span class="wa-chat__preview" data-wa-report>🔒 Finalize a análise para liberar</span>
+        </span>
+      </button>
+    </nav>
+  </aside>
+
   <main id="main">
     <!-- Landing VisaFit: o relatório de exemplo, completo, é a página. A conversa segue no formato WhatsApp. -->
     <section class="landing" aria-labelledby="landing-title">

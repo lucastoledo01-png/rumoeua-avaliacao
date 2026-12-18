@@ -772,13 +772,70 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
   .toast__icon { font-size: 20px; }
 }
 
-/* No computador, a conversa fica numa coluna central com a largura de um app de mensagens. */
+/* Tablet: conversa numa coluna central. */
 @media (min-width: 881px) {
   body[data-view="flow"] .topbar__inner,
   .flow { max-width: 760px; margin-left: auto; margin-right: auto; }
   .chat-pane { margin: 0; }
   .options--grid { grid-template-columns: 1fr 1fr; }
   .badge-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Lista de conversas: escondida fora do computador */
+.wa-side { display: none; }
+
+/* Computador: WhatsApp Web. Lista de conversas à esquerda, conversa ou relatório à direita. */
+@media (min-width: 1000px) {
+  body[data-view="flow"] { --wa-side: clamp(320px, 30vw, 420px); background: #fff; }
+  body[data-view="flow"] .wa-side {
+    display: flex; flex-direction: column;
+    position: fixed; inset: 0 auto 0 0; width: var(--wa-side); z-index: 45;
+    background: #fff; border-right: 1px solid #E9EDEF;
+  }
+  .wa-side__head { height: 64px; padding: 0 16px; display: flex; align-items: center; gap: 12px; background: #fff; }
+  .wa-side__head img { width: 40px; height: 40px; border-radius: 50%; background: var(--vf-paper); object-fit: contain; padding: 4px; }
+  .wa-side__head strong { font-size: 22px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
+  .wa-side__search {
+    margin: 4px 12px 10px; height: 36px; padding: 0 14px; border-radius: 8px;
+    display: flex; align-items: center; gap: 14px; background: var(--paper); color: var(--ink-3); font-size: 14px;
+  }
+  .wa-side__search svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .wa-list { display: grid; }
+  .wa-chat {
+    display: flex; align-items: center; gap: 14px; width: 100%; padding: 0 0 0 14px;
+    border: 0; background: #fff; text-align: left; color: inherit; cursor: pointer;
+  }
+  .wa-chat:hover { background: #F5F6F6; }
+  body[data-pane="chat"] .wa-chat[data-pane-tab="chat"],
+  body[data-pane="report"] .wa-chat[data-pane-tab="report"] { background: #F0F2F5; }
+  .wa-chat__avatar { width: 49px; height: 49px; flex: none; border-radius: 50%; object-fit: cover; }
+  .wa-chat__avatar--mark { display: grid; place-items: center; background: var(--vf-navy); }
+  .wa-chat__avatar--mark img { width: 34px; height: 34px; object-fit: contain; }
+  .wa-chat__body { flex: 1; min-width: 0; padding: 13px 15px 13px 0; border-bottom: 1px solid #E9EDEF; display: grid; gap: 3px; }
+  .wa-chat__row { display: flex; justify-content: space-between; gap: 8px; }
+  .wa-chat__row strong { font-size: 16px; font-weight: 500; color: var(--ink); }
+  .wa-chat__row time { font-size: 12px; color: var(--ink-3); }
+  .wa-chat__preview { font-size: 14px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Cabeçalho da conversa no estilo WhatsApp Web: claro, ao lado da lista */
+  body[data-view="flow"] .topbar { margin-left: var(--wa-side); background: var(--paper); color: var(--ink); border-bottom: 1px solid #E9EDEF; }
+  body[data-view="flow"] .topbar__inner { max-width: none; margin: 0; padding: 0 16px; }
+  body[data-view="flow"] .chathead__text strong { color: var(--ink); }
+  body[data-view="flow"] .chathead__status { color: var(--ink-3); }
+  body[data-view="flow"] .chathead__back { display: none; }
+  body[data-view="flow"][data-pane="chat"] .chathead__report { display: inline-flex; }
+  body[data-view="flow"] .chathead__report { color: var(--ink-2); background: transparent; border: 1px solid var(--line); }
+  body[data-view="flow"] .chathead__report:hover { background: #fff; }
+  body[data-view="flow"] .progress { background: #E9EDEF; }
+  body[data-view="flow"] .progress__bar { background: var(--sky); box-shadow: none; }
+
+  body[data-view="flow"] .flow { margin-left: var(--wa-side); max-width: none; padding: 0; }
+  body[data-view="flow"] .chat-pane { max-width: none; width: 100%; justify-self: stretch; margin: 0; border-radius: 0; --chat-pad: 7%; }
+  body[data-view="flow"] .layout { padding-top: 0; }
+  .msg--guide { padding-right: 25%; }
+  .msg--user { padding-left: 25%; }
+  body[data-view="flow"][data-pane="report"] .flow { background: var(--paper); padding: 0 24px; }
+  body[data-view="flow"] .report { max-width: 760px; margin-left: auto; margin-right: auto; }
 }
 
 @media (max-width: 420px) {
