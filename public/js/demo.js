@@ -180,6 +180,7 @@ export function renderScoreBars(root) {
 // movimento reduzido (aí fica só o primeiro perfil).
 export function animateHeroCard(root) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  startSheen(root);
   const area = root.querySelector('.radar .area');
   const dots = [...root.querySelectorAll('.radar .pt')];
   const title = root.querySelector('.hero-card__title');
@@ -268,4 +269,22 @@ export function heroChipTexts() {
   const out = [];
   for (let i = 0; i < Math.max(badges.length, pts.length); i++) { if (pts[i]) out.push(pts[i]); if (badges[i]) out.push(e(badges[i])); }
   return out;
+}
+
+// Reflexo: um friso desfocado atravessa o cartão na diagonal, do canto superior direito ao
+// inferior esquerdo, de vez em quando (intervalo aleatório de 7 a 15 s). Bem apagado.
+function startSheen(root) {
+  const sheen = document.createElement('span');
+  sheen.className = 'hero-card__sheen';
+  sheen.setAttribute('aria-hidden', 'true');
+  root.append(sheen);
+  const passar = () => {
+    if (!document.hidden) {
+      sheen.classList.remove('is-on');
+      void sheen.offsetWidth; // reinicia a animação
+      sheen.classList.add('is-on');
+    }
+    setTimeout(passar, 7000 + Math.random() * 8000);
+  };
+  setTimeout(passar, 3500 + Math.random() * 3000);
 }
