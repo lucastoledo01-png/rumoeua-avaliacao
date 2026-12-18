@@ -16,6 +16,7 @@ export const DEMO_ANSWERS = {
 
 // Perfis que se revezam no cartão do topo, cada um com um caminho diferente, para mais
 // gente se ver na vitrine. Todos passam pelo mesmo cálculo da avaliação.
+const SIMPLES = { formacao: 'Bacharelado/Licenciatura concluído há menos de 5 anos', t_premios: 'C', t_midia: 'C', t_avaliador: 'C', t_contrib: 'C', t_artigos: 'D', t_lideranca: 'C' };
 const SEM_NIW = { c_cartas: 'nao', c_pesquisa: 'nao', c_palestras: 'nao', c_cursos: 'nao', c_licenca: 'nao', c_habilidades: [] };
 export const DEMO_PROFILES = [
   { titulo: 'Perfil da Ana, engenheira', answers: DEMO_ANSWERS },
@@ -24,9 +25,12 @@ export const DEMO_PROFILES = [
     t_contrib: 'A', t_assoc: 'B', t_salario: 'B', t_lideranca: 'A', n_empresa: 'nao', v_fundos: 'Talvez, preciso entender melhor' } },
   { titulo: 'Perfil da Letícia, dentista', answers: { ...DEMO_ANSWERS, ...SEM_NIW, nome: 'Letícia', objetivo: 'familia', profissao: 'Dentista',
     formacao: 'Mestrado', v_familia: 'sim', t_premios: 'C', t_midia: 'D', t_avaliador: 'C', t_contrib: 'C', t_lideranca: 'C', t_artigos: 'C', n_empresa: 'nao' } },
-  { titulo: 'Perfil do André, advogado', answers: { ...DEMO_ANSWERS, ...SEM_NIW, nome: 'André', objetivo: 'empreender', profissao: 'Advogado',
-    formacao: 'Bacharelado/Licenciatura concluído há menos de 5 anos', n_posicao: 'Fundador / Empreendedor', n_tratado: 'sim',
-    v_fundos: 'Sim, tenho os fundos', t_premios: 'C', t_midia: 'C', t_avaliador: 'C', t_contrib: 'C', t_artigos: 'D' } },
+  { titulo: 'Perfil do André, advogado', answers: { ...DEMO_ANSWERS, ...SEM_NIW, ...SIMPLES, nome: 'André', profissao: 'Advogado',
+    n_empresa: 'nao', v_oferta: 'sim' } },
+  { titulo: 'Perfil do Rafael, empreendedor', answers: { ...DEMO_ANSWERS, ...SEM_NIW, ...SIMPLES, nome: 'Rafael', objetivo: 'empreender',
+    profissao: 'Gestão', n_posicao: 'Sócio / Acionista', n_tratado: 'sim', v_fundos: 'Sim, mas prefiro parcelar' } },
+  { titulo: 'Perfil da Camila, investidora', answers: { ...DEMO_ANSWERS, ...SEM_NIW, ...SIMPLES, nome: 'Camila', objetivo: 'investir',
+    profissao: 'Outra', n_empresa: 'nao', n_tratado: 'sim', v_fundos: 'Sim, tenho os fundos' } },
 ];
 
 // Cores dos selos via CSS: o tema (claro ou escuro) decide o tom.
