@@ -350,7 +350,9 @@ export const MESSAGES = {
   finalOptions: {
     diagnosis: 'Ver meu relatório completo',
     specialist: 'Iniciar meu processo com a LIV',
+    instagram: 'Seguir o Rumo EUA no Instagram',
   },
   afterDiagnosis: 'Pronto, abri o seu relatório completo.',
   afterSpecialist: 'Abri o WhatsApp em outra aba. Se não abriu, <a href="{link}" target="_blank" rel="noopener">toque aqui</a>.',
+  afterInstagram: 'Abri o Instagram do Rumo EUA em outra aba. Lá tem conteúdo todo dia para você construir o seu caminho. Se não abriu, <a href="{link}" target="_blank" rel="noopener">toque aqui</a>.',
 };

@@ -5,5 +5,5 @@ export const CONFIG = {
   brand: { name: 'VisaFit' },
   guide: { name: 'Lucas', role: 'Guia RumoEUA', photo: '/assets/lucas-2.jpg' },
   // WhatsApp da LIV Immigration Law (o mesmo dos botões do VisaMatch).
-  cta: { whatsapp: '12054015605', partner: 'LIV' },
+  cta: { whatsapp: '12054015605', partner: 'LIV', instagram: 'https://www.instagram.com/rumo.eua/' },
 };

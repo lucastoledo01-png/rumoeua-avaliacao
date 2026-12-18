@@ -410,11 +410,14 @@ export function createReport(root) {
     setLockText(text) { lockText.textContent = text ?? LOCK_DEFAULT; },
     lockReport() { setLock(true); lockText.textContent = LOCK_DEFAULT; },
     unlockReport() { setLock(false); },
-    setCta(href, onClick) {
+    setCta(href, onClick, label) {
       reportCta.hidden = !href;
       if (!href) return;
       reportCta.href = href;
+      if (label) reportCta.textContent = label;
       reportCta.onclick = onClick ?? null;
+      const pdf = document.getElementById('report-pdf');
+      if (pdf) pdf.hidden = false;
     },
     startAnalysis() {
       root.classList.add('is-analyzing');

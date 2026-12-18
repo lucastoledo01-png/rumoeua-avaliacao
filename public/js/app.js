@@ -450,8 +450,8 @@ async function unlockAfterLead(contact, { queued = false } = {}) {
   report.unlockReport();
   const reportItem = $('[data-wa-report]');
   if (reportItem) reportItem.textContent = 'Relatório completo liberado';
-  const link = linkWhatsapp();
-  report.setCta(link, () => track('rumo_cta_click', { origem: 'relatorio' }));
+  const dest = destino();
+  report.setCta(dest.href, () => track('rumo_cta_click', { origem: 'relatorio', destino: dest.tipo }), dest.label);
   report.tabReady();
   // Lead conta só com o servidor aceitando (200). Na fila, conta quando o reenvio der certo.
   if (!queued) track('rumo_lead_submit', { visto: top?.visto ?? null, label: top?.label ?? null, partner: top?.partner ?? null, queued: false });
@@ -463,6 +463,17 @@ async function unlockAfterLead(contact, { queued = false } = {}) {
   }
 }
 
+// Para onde o relatório leva: a LIV só para quem se qualifica (parceiro 'liv', mesma regra do
+// VisaMatch); quem não se qualifica vai para o Instagram do Rumo EUA.
+function destino() {
+  const qualificado = state.notas?.top?.partner === 'liv';
+  if (qualificado) {
+    const href = linkWhatsapp();
+    if (href) return { tipo: 'liv', href, label: MESSAGES.finalOptions.specialist, depois: MESSAGES.afterSpecialist };
+  }
+  return { tipo: 'instagram', href: CONFIG.cta.instagram, label: MESSAGES.finalOptions.instagram, depois: MESSAGES.afterInstagram };
+}
+
 function linkWhatsapp() {
   return whatsappLink(CONFIG.cta.whatsapp, textoWhatsapp({ S: S(), top: state.notas.top, diagnostico: state.diag, marca: CONFIG.brand.name }));
 }
@@ -470,8 +481,9 @@ function linkWhatsapp() {
 // Fim da conversa sempre com um próximo passo.
 async function finalChoices() {
   const options = [{ value: 'diagnosis', label: MESSAGES.finalOptions.diagnosis }];
-  const link = linkWhatsapp();
-  if (link) options.push({ value: 'specialist', label: MESSAGES.finalOptions.specialist, href: link });
+  const dest = destino();
+  const link = dest.href;
+  if (link) options.push({ value: 'specialist', label: dest.label, href: link });
   while (options.length) {
     const choice = await chat.choose(options, { id: '__final', label: 'Próximo passo' });
     const picked = options.splice(options.findIndex(o => o.value === choice), 1)[0];
@@ -481,8 +493,8 @@ async function finalChoices() {
       requestAnimationFrame(() => report.scrollToDiagnosis());
       await chat.say([MESSAGES.afterDiagnosis]);
     } else {
-      track('rumo_cta_click', { origem: 'chat' });
-      await chat.say([MESSAGES.afterSpecialist], { link });
+      track('rumo_cta_click', { origem: 'chat', destino: dest.tipo });
+      await chat.say([dest.depois], { link });
     }
   }
 }
@@ -548,6 +560,13 @@ function initStatic() {
     const txt = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date());
     date.textContent = txt.charAt(0).toUpperCase() + txt.slice(1); // "Novembro de 2026"
   }
+  // Salvar em PDF: a impressão do navegador (sem biblioteca, nada a mais para baixar). No iPhone e
+  // no Android abre a folha do sistema, de onde dá para salvar o PDF ou mandar pelo WhatsApp.
+  document.getElementById('report-pdf')?.addEventListener('click', () => {
+    track('rumo_pdf', {});
+    if (isMobile()) setPane('report');
+    requestAnimationFrame(() => window.print());
+  });
   document.querySelectorAll('[data-pane-tab]').forEach(btn =>
     btn.addEventListener('click', () => setPane(btn.dataset.paneTab)));
   let started = false;
