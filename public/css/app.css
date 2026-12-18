@@ -1037,3 +1037,15 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 .answer__error:empty { display: none; }
 .option--inline { flex: none; width: auto; padding: 8px 12px; }
 .text-answer input[aria-invalid] { box-shadow: 0 0 0 2px #A53338; }
+
+/* Sequência de balões: a âncora oculta do lápis (.msg--marker) não pode quebrar o grupo.
+   Mesmo remetente: 4px entre balões e só o primeiro com "rabinho". Troca de remetente: 12px. */
+.msg--marker[hidden] { display: none; }
+.msg--guide + .msg--guide, .msg--user + .msg--user,
+.msg--guide + .msg--marker + .msg--guide, .msg--user + .msg--marker + .msg--user { margin-top: 4px; }
+.msg--guide + .msg--marker + .msg--guide .bubble { border-top-left-radius: 8px; }
+.msg--guide + .msg--marker + .msg--guide .bubble::before { display: none; }
+.msg--user + .msg--marker + .msg--user .bubble { border-top-right-radius: 8px; }
+.msg--user + .msg--marker + .msg--user .bubble::before { display: none; }
+.msg--guide + .msg--user, .msg--user + .msg--guide,
+.msg--guide + .msg--marker + .msg--user, .msg--user + .msg--marker + .msg--guide { margin-top: 12px; }
