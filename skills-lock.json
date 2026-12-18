@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "landing-page-design": {
+      "commit": "456d9e0d3e2d84c748bb143c6ca3d90c45e16213",
+      "computedHash": "98fa8463d5fc56f969d52f24512366d66655271080cb67b43ca0790d8e951bc6",
+      "skillPath": "skills/landing-page-design/SKILL.md",
+      "source": "elayadesign/ai-design-skills",
+      "sourceType": "github"
+    },
+    "landing-page-generator": {
+      "commit": "8af464db1719d78007b18bb60079f805ab857739",
+      "computedHash": "4af24d3ce6990131200380475a594923eb56069f83c9bb6bb0965df192f1fea5",
+      "skillPath": "marketing/landing-page-generator/SKILL.md",
+      "source": "borghei/Claude-Skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
