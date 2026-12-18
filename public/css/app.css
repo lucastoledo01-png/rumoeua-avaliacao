@@ -1154,3 +1154,6 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 .bubble--template { display: flex; flex-direction: column; }
 .bubble--template .bubble__meta { order: 1; position: static; float: none; align-self: flex-end; margin: -4px 8px 6px 0; }
 .bubble--template .tpl__btn { order: 2; }
+/* Botão da LIV no relatório: laranja da marca da LIV (não o vermelho dos EUA) */
+#report.vf-dark .cta-box[data-tipo="liv"] .report-cta { background: #ED7739; border-color: #ED7739; color: #fff; }
+#report.vf-dark .cta-box[data-tipo="liv"] .report-cta:hover { background: #E26A2C; filter: none; }
