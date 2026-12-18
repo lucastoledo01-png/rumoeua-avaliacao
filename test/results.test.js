@@ -255,3 +255,11 @@ test('visto aguardando não conta para badges de nota', () => {
   // H-1B tem raw 80 fixo, mas sem a pergunta da oferta não pode acender Perfil Forte.
   assert.ok(!unlockedBadges({ nome: 'Ana' }, computeResults({ nome: 'Ana' })).includes('perfil-forte'));
 });
+
+test('scoreDeltas ignora visto que acabou de entrar na análise (não credita a resposta errada)', () => {
+  const prev = [{ visto: 'EB-2 NIW', score: 0, applicable: false }, { visto: 'H-1B', score: 30, applicable: true }];
+  const next = [{ visto: 'EB-2 NIW', score: 20, applicable: true }, { visto: 'H-1B', score: 30, applicable: true }];
+  assert.deepEqual(scoreDeltas(prev, next), []);
+  const depois = [{ visto: 'EB-2 NIW', score: 35, applicable: true }, { visto: 'H-1B', score: 30, applicable: true }];
+  assert.deepEqual(scoreDeltas(next, depois), [{ visto: 'EB-2 NIW', delta: 15 }]);
+});

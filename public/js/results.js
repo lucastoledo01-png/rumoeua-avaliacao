@@ -66,9 +66,14 @@ export function computeResults(answers) {
   return { visas, top };
 }
 
+// Só conta o que a última resposta somou a um visto que JÁ estava em análise. Um visto que acaba
+// de entrar (ex.: EB-2 NIW depois de "Não" na cidadania) chega com a nota das respostas antigas,
+// e mostrar isso como "+20 pontos" atribuía o ganho à resposta errada.
 export function scoreDeltas(prev = [], next = []) {
   return next
-    .map(n => ({ visto: n.visto, delta: n.score - (prev.find(p => p.visto === n.visto)?.score ?? 0) }))
+    .map(n => ({ n, antes: prev.find(p => p.visto === n.visto) }))
+    .filter(({ antes }) => antes && antes.applicable !== false)
+    .map(({ n, antes }) => ({ visto: n.visto, delta: n.score - antes.score }))
     .filter(d => d.delta > 0)
     .sort((a, b) => b.delta - a.delta)
     .slice(0, 2);
