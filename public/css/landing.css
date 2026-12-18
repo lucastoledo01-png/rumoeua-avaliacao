@@ -361,3 +361,9 @@ body[data-view="intro"] .tagline__text { margin: 0 auto; text-align: center; tex
 }
 /* Selos presos à largura do cartão (não invadem o texto ao lado) */
 @media (min-width: 960px) { .landing__demo .chips { left: 0; right: 0; } }
+/* Rodapé no desktop: cada bloco numa linha só, sem quebrar palavras */
+@media (min-width: 960px) {
+  .lp-foot__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 32px; row-gap: 12px; }
+  .lp-foot__bar > p { white-space: nowrap; margin: 0; }
+  .lp-foot__links { gap: 20px; }
+}
