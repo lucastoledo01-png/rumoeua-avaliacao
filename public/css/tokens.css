@@ -72,6 +72,17 @@
   --chat-bg: #EFEAE2;
   --chat-doodle: rgba(17, 27, 33, .08);
 
+  /* VisaFit (landing e relatório; a conversa segue a paleta WhatsApp acima) */
+  --vf-navy: #152940;
+  --vf-red: #A53338;
+  --vf-paper: #F9F5F0;
+  --vf-paper-2: #F1EAE0;
+  --vf-line: #E1D8CB;
+  --vf-ink-2: #45556A;
+  --vf-ink-3: #6E7A89;
+  --font-display: 'Manrope', var(--font-sans);
+  --font-text: 'Inter', var(--font-sans);
+
   /* Layout */
   --topbar-h: 64px;
   --panel-w: 480px;

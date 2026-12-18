@@ -2,7 +2,7 @@
 // (ou aponte guide.photo para um .jpg/.png) e preencha cta.whatsapp só com dígitos,
 // com DDI, ex.: '5511999999999'. Vazio = botão do WhatsApp oculto.
 export const CONFIG = {
-  brand: { name: 'RumoEUA' },
+  brand: { name: 'VisaFit' },
   guide: { name: 'Lucas', role: 'Guia RumoEUA', photo: '/assets/lucas-2.jpg' },
   // WhatsApp da LIV Immigration Law (o mesmo dos botões do VisaMatch).
   cta: { whatsapp: '12054015605', partner: 'LIV' },

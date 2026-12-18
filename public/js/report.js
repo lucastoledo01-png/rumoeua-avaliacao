@@ -5,12 +5,12 @@ import { pickToastPosition } from './layout.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SEAL_HEX = {
-  'Perfil Forte': '#4FD69C',
-  'Perfil Moderado': '#7CC4FF',
-  'Perfil em Desenvolvimento': '#F4B740',
-  'Perfil Incompatível': '#F0605D',
-  [NOT_APPLICABLE]: '#7189AB',
-  [PENDING]: '#7189AB',
+  'Perfil Forte': '#1E7B53',
+  'Perfil Moderado': '#2F5F9E',
+  'Perfil em Desenvolvimento': '#A86A12',
+  'Perfil Incompatível': '#A53338',
+  [NOT_APPLICABLE]: '#8A94A2',
+  [PENDING]: '#8A94A2',
 };
 const SHORT = { 'EB-2 NIW': 'NIW', 'Family Based': 'Family' };
 const GROUPS = [
