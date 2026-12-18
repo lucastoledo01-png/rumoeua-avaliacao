@@ -7,10 +7,10 @@ import { escapeHtml as e } from './text.js';
 
 export const DEMO_ANSWERS = {
   nome: 'Ana Ribeiro', objetivo: 'trabalhar', profissao: 'Engenheiro',
-  formacao: 'Bacharelado/Licenciatura concluído há mais de 5 anos',
+  formacao: 'Bacharelado/Licenciatura concluído há mais de 5 anos', area_formacao: 'direct',
   t_premios: 'B', t_assoc: 'C', t_midia: 'B', t_avaliador: 'B', t_contrib: 'A', t_lideranca: 'B', t_salario: 'C', t_artigos: 'D',
   c_cartas: 'consigo', c_pesquisa: 'consigo', c_palestras: 'sim', c_cursos: 'sim', c_licenca: 'sim', c_habilidades: ['diploma', 'dez_anos'],
-  n_empresa: 'sim', n_posicao: 'Executivo / Gerente', n_funcionarios: 'Entre 11 e 50 funcionários', n_faturamento: 'Entre R$ 2 e 5 milhões/ano',
+  n_empresa: 'sim', n_posicao: 'Executivo / Gerente', n_um_ano: 'sim', n_funcionarios: 'Entre 11 e 50 funcionários', n_faturamento: 'Entre R$ 2 e 5 milhões/ano',
   n_tratado: 'nao', v_familia: 'nao', v_oferta: 'nao', v_fundos: 'Sim, mas prefiro parcelar',
 };
 
@@ -36,7 +36,7 @@ function radarSvg(visas) {
     const base = y < CY - R * 0.6 ? y - 14 : y > CY + R * 0.6 ? y + 10 : y - 4;
     const color = v.applicable ? SEAL_VAR[v.label] : '';
     return `<text class="lbl" x="${x.toFixed(1)}" y="${base.toFixed(1)}" text-anchor="${anchor}">${e(SHORT[v.visto] ?? v.visto)}</text>` +
-      `<text class="lbl-score" x="${x.toFixed(1)}" y="${(base + 17).toFixed(1)}" text-anchor="${anchor}"${color ? ` style="fill:${color}"` : ''}>${v.applicable ? v.score : '—'}</text>`;
+      `<text class="lbl-score" x="${x.toFixed(1)}" y="${(base + 17).toFixed(1)}" text-anchor="${anchor}"${color ? ` style="fill:${color}"` : ''}>${v.applicable && v.score > 0 ? v.score : '—'}</text>`;
   }).join('');
   const desc = visas.map(v => `${v.visto} ${v.applicable ? v.score : 'não se aplica'}`).join(', ');
   return `<svg class="radar" viewBox="0 0 500 460" role="img" aria-label="Radar de compatibilidade: ${e(desc)}"><g>${rings}${axes}</g><polygon class="area" points="${poly(v => v.score / 100)}"/>${dots}<g>${labels}</g></svg>`;
@@ -52,7 +52,7 @@ export function renderDemo(root) {
   const top = res.top;
   const groups = [['greencard', 'Green Card'], ['nonimmigrant', 'Não imigratórios']];
   const card = v => `<article class="visa-card" data-seal="${e(v.label)}" data-applicable="${v.applicable}">` +
-    `<span class="visa-card__name">${e(v.visto)}</span><span class="visa-card__score">${v.applicable ? v.score : '—'}</span>` +
+    `<span class="visa-card__name">${e(v.visto)}</span><span class="visa-card__score">${v.applicable && v.score > 0 ? v.score : '—'}</span>` +
     `<span class="visa-card__bar"><span class="visa-card__fill" style="width:${v.score}%"></span></span>` +
     `<span class="visa-card__seal">${e(v.label)}</span></article>`;
   const quad = (cls, title, items) => `<div class="quad ${cls}"><h4>${title}</h4><ul>${items.map(t => `<li>${e(t)}</li>`).join('')}</ul></div>`;

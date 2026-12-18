@@ -31,10 +31,10 @@ test('perfil NIW forte vira top EB-2 NIW', () => {
   assert.equal(res.top.raw, 89);
 });
 
-test('H-1B sem oferta não se aplica e não vira top, mesmo com raw 80', () => {
+test('H-1B sem oferta não se aplica e não vira top, mesmo com raw 50', () => {
   const res = computeResults({ v_oferta: 'nao' });
   const h1b = find(res, 'H-1B');
-  assert.equal(h1b.raw, 80);
+  assert.equal(h1b.raw, 50);
   assert.equal(h1b.applicable, false);
   assert.equal(h1b.score, 0);
   assert.equal(h1b.label, 'Não se aplica');
@@ -43,26 +43,37 @@ test('H-1B sem oferta não se aplica e não vira top, mesmo com raw 80', () => {
 });
 
 test('desempate segue a ordem', () => {
-  // NIW: 35 + 5 + 40 = 80; H-1B e Family: 80.
+  // NIW: 35 + 5 + 40 = 80; Family: 80. NIW vem antes em VISAS.
   const tie = { formacao: 'Mestrado', profissao: 'Engenheiro', v_fundos: 'Sim, tenho os fundos', v_oferta: 'sim', v_familia: 'sim' };
   assert.equal(find(computeResults(tie), 'EB-2 NIW').raw, 80);
   assert.equal(computeResults(tie).top.visto, 'EB-2 NIW');
-  // Sem o NIW na disputa, H-1B vem antes de Family.
+  // Sem o NIW na disputa, Family (80) ganha do H-1B (50).
   const tie2 = { ...tie, formacao: 'Doutorado', v_fundos: 'Não tenho disponibilidade' };
-  assert.equal(computeResults(tie2).top.visto, 'H-1B');
+  assert.equal(computeResults(tie2).top.visto, 'Family Based');
 });
 
-test('top nulo quando nenhum visto tem nota ≥ 0', () => {
+test('top nulo quando nenhum visto tem nota acima de 0 (resultado mínimo)', () => {
   const res = computeResults(ALL_NO);
   assert.equal(res.top, null);
   for (const v of res.visas) assert.equal(v.score, 0, v.visto);
 });
 
-test('EB-1A abaixo de 10 é Incompatível e não vira top', () => {
+test('EB-1A usa a mesma escala dos outros vistos e o parceiro pelos critérios', () => {
   const res = computeResults({ ...ALL_NO, t_premios: 'C', t_assoc: 'C' }); // EB-1A raw 6
   assert.equal(find(res, 'EB-1A').raw, 6);
-  assert.equal(find(res, 'EB-1A').label, 'Perfil Incompatível');
-  assert.equal(res.top, null);
+  assert.equal(find(res, 'EB-1A').label, 'Perfil em Desenvolvimento');
+  assert.equal(find(res, 'EB-1A').classificacao, 'Em Desenvolvimento');
+  assert.equal(res.top.visto, 'EB-1A');
+  const tres = computeResults({ ...ALL_NO, t_premios: 'A', t_midia: 'A', t_contrib: 'A' }); // 30, 3 em Sim
+  assert.equal(find(tres, 'EB-1A').partner, 'liv');
+});
+
+test('L-1 sem 1 ano na empresa fica Incompatível', () => {
+  const base = { n_empresa: 'sim', n_posicao: 'Sócio / Acionista', n_funcionarios: 'Mais de 50 funcionários', n_faturamento: 'Acima de R$ 5 milhões/ano' };
+  assert.equal(find(computeResults({ ...base, n_um_ano: 'sim' }), 'L-1').score, 100);
+  const nao = find(computeResults({ ...base, n_um_ano: 'nao' }), 'L-1');
+  assert.equal(nao.raw, -50);
+  assert.equal(nao.label, 'Perfil Incompatível');
 });
 
 test('score fica entre 0 e 100', () => {

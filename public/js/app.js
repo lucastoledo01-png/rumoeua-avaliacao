@@ -9,6 +9,7 @@ import { createReport } from './report.js';
 import { appendLeadCard } from './lead.js';
 import { canEdit, afterMessages, shouldFailOpen, milestoneBump } from './flow.js';
 import { formatWhatsapp } from './validate.js';
+import { captureUtms } from './utm.js';
 import { track } from './analytics.js';
 import { buildWhatsappText, whatsappLink } from './whatsapp.js';
 import { renderDemo, renderHeroCard } from './demo.js';
@@ -250,8 +251,10 @@ function onFinish() {
   appendLeadCard($('#chat'), { onSubmit: submitLead });
 }
 
+// Capturadas no carregamento, como no VisaMatch: sobrevivem a recarregar a página.
+const UTMS = captureUtms(location.search, (() => { try { return localStorage; } catch { return null; } })());
 function utmParams() {
-  return Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k.startsWith('utm_')));
+  return { ...UTMS };
 }
 
 function buildPayload(contact) {
@@ -260,8 +263,8 @@ function buildPayload(contact) {
     lead: { nome: cleanName(state.answers.nome), email: contact.email, whatsapp: contact.whatsapp },
     answers: visibleQuestions(state.answers).filter(q => q.id in state.answers).map(q => ({ id: q.id, value: state.answers[q.id] })),
     profile: buildProfile(state.answers),
-    results: visas.map(({ visto, score, label, partner, applicable }) => ({ visto, score, label, partner, applicable })),
-    top: top ? { visto: top.visto, label: top.label, partner: top.partner } : null,
+    results: visas.map(({ visto, score, label, classificacao, partner, applicable }) => ({ visto, score, label, classificacao, partner, applicable })),
+    top: top ? { visto: top.visto, score: top.score, label: top.label, classificacao: top.classificacao, partner: top.partner } : null,
     badges: state.badges,
     utm: utmParams(),
     meta: { version: 1, ts: new Date().toISOString(), ua: navigator.userAgent },

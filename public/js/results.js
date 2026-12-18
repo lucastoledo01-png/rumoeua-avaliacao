@@ -1,5 +1,5 @@
 // Notas por visto, "Seu caminho", badges e diagnóstico por regras. Sem DOM.
-import { calcScore, getClass } from './scoring.js';
+import { calcScore, getClass, parceiroDoVisto } from './scoring.js';
 import { buildProfile, isApplicable, visibleQuestions } from './mapping.js';
 import { ACTIONS } from './script.js';
 
@@ -22,7 +22,7 @@ export const PENDING = 'Aguardando respostas';
 // tratado vira -50, que apareceriam antes da pessoa responder qualquer coisa sobre eles).
 const TALENT_IDS = ['t_premios', 't_assoc', 't_midia', 't_avaliador', 't_contrib', 't_lideranca', 't_salario', 't_artigos'];
 const VISA_INPUTS = {
-  'EB-2 NIW': ['profissao', 'formacao', ...TALENT_IDS, 'c_cartas', 'c_pesquisa', 'c_palestras', 'c_cursos', 'c_licenca', 'c_habilidades', 'v_fundos'],
+  'EB-2 NIW': ['profissao', 'formacao', 'area_formacao', ...TALENT_IDS, 'c_cartas', 'c_pesquisa', 'c_palestras', 'c_cursos', 'c_licenca', 'c_habilidades', 'v_fundos'],
   'EB-1A': [...TALENT_IDS, 't_artes', 't_exposicoes'],
   'O-1': TALENT_IDS,
   'L-1': ['n_empresa'],
@@ -51,15 +51,16 @@ export function computeResults(answers) {
     }
     const applicable = isApplicable(visto, answers);
     if (!applicable) return { visto, group, title, raw, score: 0, label: NOT_APPLICABLE, partner: null, applicable };
-    const { label, partner } = getClass(raw, visto);
-    return { visto, group, title, raw, score: clamp(raw), label, partner, applicable };
+    const { label, classificacao } = getClass(raw, visto);
+    const partner = parceiroDoVisto(visto, classificacao, p);
+    return { visto, group, title, raw, score: clamp(raw), label, classificacao, partner, applicable };
   });
-  // "Seu caminho": maior nota bruta entre os vistos aplicáveis que não estão Incompatíveis.
-  // (Equivale a raw ≥ 0, exceto no EB-1A, que usa o próprio limite de 10 do getClass
-  // e nunca fica negativo.) Empate: vence quem vem antes em VISAS.
+  // "Seu caminho", regra do VisaMatch: vence a maior nota entre os compatíveis. Nota 0
+  // não vira caminho (o VisaMatch mostra 0 sem porcentagem; aqui vira o resultado mínimo).
+  // Empate: vence quem vem antes em VISAS.
   let top = null;
   for (const v of visas) {
-    if (!v.applicable || v.label === INCOMPATIBLE) continue;
+    if (!v.applicable || v.raw <= 0) continue; // nota 0 = resultado mínimo, sem caminho
     if (!top || v.raw > top.raw) top = v;
   }
   return { visas, top };
@@ -168,6 +169,9 @@ function classify(q, v) {
   const label = q.options?.find(o => o.value === v)?.label ?? String(v);
   if (q.tiers) return TIER_KIND[v] ? [{ kind: TIER_KIND[v], label, onlyIfRelevant: v === 'B' }] : [];
   if (q.id === 'formacao') return STRONG_DEGREES.has(v) ? [{ kind: 'forte', label }] : [];
+  // Como no VisaMatch (f79a562): cidadania de tratado é "fortalecer", porque o chat não
+  // pergunta qual país e precisa ser comprovada.
+  if (q.id === 'n_tratado' && v === 'sim') return [{ kind: 'podeObter', label }];
   if (q.type === 'multi') {
     const list = Array.isArray(v) ? v : [v];
     if (list.includes('nenhum')) return [{ kind: 'lacuna', label }];
@@ -286,7 +290,7 @@ export function computeNextLevel(answers, results) {
 export function computePlanB(results) {
   let best = null;
   for (const v of results.visas) {
-    if (!v.applicable || v.label === INCOMPATIBLE || v.visto === results.top?.visto) continue;
+    if (!v.applicable || v.raw <= 0 || v.visto === results.top?.visto) continue;
     if (!best || v.raw > best.raw) best = v;
   }
   return best ? { visto: best.visto, title: best.title, score: best.score, label: best.label } : null;

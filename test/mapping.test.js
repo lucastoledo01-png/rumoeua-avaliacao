@@ -38,15 +38,24 @@ test('t_contrib e t_lideranca não têm campo NIW', () => {
   assert.deepEqual(Object.keys(p).sort(), ['eb1_contrib', 'eb1_lideranca', 'o1_contrib', 'o1_lideranca']);
 });
 
-test('o1_artes e o1_exposicoes nunca são preenchidos', () => {
-  for (const tier of ['A', 'B', 'C', 'D']) {
-    const p = buildProfile({ profissao: 'Artes', t_artes: tier, t_exposicoes: tier });
-    assert.equal(p.o1_artes, undefined, tier);
-    assert.equal(p.o1_exposicoes, undefined, tier);
-  }
-  const p = buildProfile({ profissao: 'Artes', t_artes: 'A', t_exposicoes: 'D' });
-  assert.equal(p.eb1_artes, 'Sim');
-  assert.equal(p.eb1_exposicoes, 'Não');
+test('artes e exposições: artista usa os tiers; não artista recebe Não depois do bloco', () => {
+  const art = buildProfile({ profissao: 'Artes', t_artes: 'A', t_exposicoes: 'D' });
+  assert.equal(art.eb1_artes, 'Sim');
+  assert.equal(art.o1_artes, 'Sim');
+  assert.equal(art.eb1_exposicoes, 'Não');
+  assert.equal(art.o1_exposicoes, 'Não');
+  assert.equal(buildProfile({ profissao: 'Engenheiro' }).o1_artes, undefined);
+  const eng = buildProfile({ profissao: 'Engenheiro', t_artigos: 'A' });
+  assert.equal(eng.o1_artes, 'Não');
+  assert.equal(eng.o1_exposicoes, 'Não');
+});
+
+test('área de formação e 1 ano no L-1 viram campos do VisaMatch', () => {
+  assert.equal(buildProfile({ formacao: 'Mestrado', area_formacao: 'different' }).areaAtuacaoFormacaoCod, 'different');
+  assert.equal(buildProfile({ formacao: 'Ensino Médio / Sem Formação Superior', area_formacao: 'direct' }).areaAtuacaoFormacaoCod, undefined);
+  assert.equal(buildProfile({ n_empresa: 'sim', n_um_ano: 'nao' }).l1UmAno, 'Não');
+  assert.equal(buildProfile({ n_empresa: 'sim', n_um_ano: 'sim' }).l1UmAno, 'Sim');
+  assert.equal(buildProfile({ n_empresa: 'nao', n_um_ano: 'nao' }).l1UmAno, undefined);
 });
 
 test("c_cartas 'consigo'", () => {
@@ -130,7 +139,8 @@ test("formacao, profissao, v_fundos, n_tratado ('sim'→'Sim', 'nao'→'Não') e
 
 test('visibleQuestions e isVisible seguem o showIf', () => {
   assert.equal(visibleQuestions({}).length, 23);
-  assert.equal(visibleQuestions({ n_empresa: 'sim' }).length, 26);
+  assert.equal(visibleQuestions({ n_empresa: 'sim' }).length, 27);
+  assert.equal(visibleQuestions({ formacao: 'Mestrado' }).length, 24);
   const artes = QUESTIONS.find(q => q.id === 't_artes');
   assert.equal(isVisible(artes, { profissao: 'Artes' }), true);
   assert.equal(isVisible(artes, { profissao: 'Médico' }), false);

@@ -13,10 +13,8 @@ const GRAU = [
   'Tecnólogo com mais de 10 anos de experiência',
   'Tecnólogo com menos de 10 anos de experiência',
   'Superior incompleto com mais de 10 anos',
-  'Superior incompleto com menos de 10 anos',
-  'Sem formação acadêmica, mas com 10 anos de experiência',
-  'Sem formação acadêmica e sem 10 anos de experiência',
-];
+  'Ensino Médio / Sem Formação Superior',
+]; // GRAU_FORMACAO_OPCOES do VisaMatch
 const FUNDOS = ['Sim, tenho os fundos', 'Sim, mas prefiro parcelar', 'Talvez, preciso entender melhor', 'Não tenho disponibilidade'];
 const POSICAO = ['Fundador / Empreendedor', 'Sócio / Acionista', 'Executivo / Gerente', 'Funcionário com Conhecimento Especializado'];
 const NUMFUNC = ['Mais de 50 funcionários', 'Entre 11 e 50 funcionários', 'Entre 5 e 10 funcionários', 'Menos de 5 funcionários'];
@@ -76,7 +74,7 @@ test('sim/não usam os values sim, consigo, nao e c_habilidades tem nenhum exclu
   for (const id of ['c_cartas', 'c_pesquisa', 'c_palestras', 'c_cursos', 'c_licenca']) {
     assert.deepEqual(values(id), ['sim', 'consigo', 'nao'], id);
   }
-  for (const id of ['n_empresa', 'n_tratado', 'v_familia', 'v_oferta']) {
+  for (const id of ['n_empresa', 'n_um_ano', 'n_tratado', 'v_familia', 'v_oferta']) {
     assert.deepEqual(values(id), ['sim', 'nao'], id);
   }
   assert.equal(byId.c_habilidades.type, 'multi');
@@ -96,9 +94,9 @@ test('mensagens obrigatórias existem e a de nome dispara o onboarding', () => {
   assert.ok(MESSAGES.beforeLead.length > 0 && MESSAGES.afterLead.length > 0);
 });
 
-test('total sem ramificações = 23; com empresa + tratado + artes = 29', () => {
+test('total sem ramificações = 23; com formação + empresa + tratado + artes = 31', () => {
   assert.equal(visibleCount({}), 23);
-  assert.equal(visibleCount({ n_empresa: 'sim', n_tratado: 'sim', profissao: 'Artes' }), 29);
+  assert.equal(visibleCount({ formacao: 'Mestrado', n_empresa: 'sim', n_tratado: 'sim', profissao: 'Artes' }), 31);
 });
 
 test('quem já abriu o relatório: mensagem do nome sem citar o relatório nem disparar o dedinho', () => {

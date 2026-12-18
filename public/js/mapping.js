@@ -6,7 +6,8 @@ import { QUESTIONS } from './script.js';
 const PARTIAL = 'Não possuo, mas posso obter';
 
 // Spec §4, bloco 2. `niw` pode ser um campo niw_* ('Sim') ou hab_* (true).
-// O-1 de artes/exposições nunca é preenchido: com 'Não' tiraria 20 pontos de todo mundo.
+// Artes e exposições: o VisaMatch pergunta a todos; aqui só a artistas. Quem não é
+// artista recebe 'Não' nos dois, como responderia no VisaMatch (−10 cada no O-1).
 const TIER_FIELDS = {
   t_premios:    { eb1: 'eb1_premios',    o1: 'o1_premios',    niw: 'niw_premios' },
   t_assoc:      { eb1: 'eb1_assoc',      o1: 'o1_assoc',      niw: 'hab_associacao' },
@@ -16,8 +17,8 @@ const TIER_FIELDS = {
   t_lideranca:  { eb1: 'eb1_lideranca',  o1: 'o1_lideranca' },
   t_salario:    { eb1: 'eb1_salario',    o1: 'o1_salario',    niw: 'hab_salario' },
   t_artigos:    { eb1: 'eb1_artigos',    o1: 'o1_artigos',    niw: 'niw_artigos' },
-  t_artes:      { eb1: 'eb1_artes' },
-  t_exposicoes: { eb1: 'eb1_exposicoes' },
+  t_artes:      { eb1: 'eb1_artes',      o1: 'o1_artes' },
+  t_exposicoes: { eb1: 'eb1_exposicoes', o1: 'o1_exposicoes' },
 };
 
 const TIER_VALUES = {
@@ -36,6 +37,7 @@ const DIRECT = {
   n_funcionarios: 'numFunc',
   n_faturamento: 'faturamento',
   n_investimento: 'investimento',
+  area_formacao: 'areaAtuacaoFormacaoCod',
 };
 
 // Carreira: quais values contam como "Sim" e quais campos preenchem.
@@ -89,6 +91,12 @@ export function buildProfile(answers) {
     }
 
     if (q.id === 'n_tratado') p.tratado = v === 'sim' ? 'Sim' : 'Não';
+    if (q.id === 'n_um_ano') p.l1UmAno = v === 'sim' ? 'Sim' : 'Não';
+  }
+  // Não artista, depois de responder o bloco de reconhecimento: artes e exposições = 'Não'.
+  if (answers.profissao && answers.profissao !== 'Artes' && answers.t_artigos) {
+    p.eb1_artes = p.eb1_exposicoes = 'Não';
+    p.o1_artes = p.o1_exposicoes = 'Não';
   }
   return p;
 }

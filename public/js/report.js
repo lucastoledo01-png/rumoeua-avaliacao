@@ -133,7 +133,7 @@ export function createReport(root) {
     visas.forEach((v, i) => {
       const color = SEAL_HEX[v.label] ?? SEAL_HEX[NOT_APPLICABLE];
       dots[i].setAttribute('fill', color);
-      scoreLabels[i].textContent = v.applicable ? String(v.score) : '—';
+      scoreLabels[i].textContent = v.applicable && v.score > 0 ? String(v.score) : '—'; // 0 sem número, como no VisaMatch
       scoreLabels[i].style.fill = v.applicable ? color : '';
     });
     animateRadar(visas.map(v => v.score / 100));
@@ -167,7 +167,7 @@ export function createReport(root) {
       const card = cards[v.visto];
       card.dataset.seal = v.label;
       card.dataset.applicable = String(v.applicable);
-      card.querySelector('.visa-card__score').textContent = v.applicable ? String(v.score) : '—';
+      card.querySelector('.visa-card__score').textContent = v.applicable && v.score > 0 ? String(v.score) : '—';
       card.querySelector('.visa-card__fill').style.width = `${v.score}%`;
       card.querySelector('.visa-card__seal').textContent = v.label;
       card.setAttribute('aria-label', `${v.visto}: ${v.applicable ? `${v.score} pontos, ${v.label}` : v.label}`);

@@ -32,6 +32,7 @@ const TIERS = (a, b, c, d = 'Não') => [
 const isArtist = a => a.profissao === 'Artes';
 const hasCompany = a => a.n_empresa === 'sim';
 const hasTreaty = a => a.n_tratado === 'sim';
+const hasDegree = a => !!a.formacao && a.formacao !== 'Ensino Médio / Sem Formação Superior';
 
 export const QUESTIONS = [
   // ── Bloco 1 · Perfil ────────────────────────────────────────────
@@ -83,10 +84,20 @@ export const QUESTIONS = [
       { value: 'Tecnólogo com mais de 10 anos de experiência', label: 'Tecnólogo, com 10+ anos de experiência' },
       { value: 'Tecnólogo com menos de 10 anos de experiência', label: 'Tecnólogo, com menos de 10 anos de experiência' },
       { value: 'Superior incompleto com mais de 10 anos', label: 'Superior incompleto, com 10+ anos de experiência' },
-      { value: 'Superior incompleto com menos de 10 anos', label: 'Superior incompleto, com menos de 10 anos de experiência' },
-      { value: 'Sem formação acadêmica, mas com 10 anos de experiência', label: 'Sem diploma, com 10+ anos de experiência' },
-      { value: 'Sem formação acadêmica e sem 10 anos de experiência', label: 'Sem diploma e com menos de 10 anos de experiência' },
+      { value: 'Ensino Médio / Sem Formação Superior', label: 'Ensino médio, sem curso superior' },
     ],
+  },
+  {
+    // Mesma pergunta do VisaMatch (AREA_FORMACAO_OPCOES): pesa só no EB-2 NIW.
+    id: 'area_formacao', block: 'perfil', type: 'single', title: 'Atuação e formação',
+    prompt: 'Como o seu trabalho de hoje se relaciona com a sua formação?',
+    options: [
+      { value: 'direct', label: 'Atuo diretamente na minha área de formação' },
+      { value: 'correlated', label: 'Atuo numa área diferente, mas ligada à minha formação' },
+      { value: 'partial', label: 'Uso só alguns aspectos da minha formação' },
+      { value: 'different', label: 'Atuo numa área diferente da minha formação' },
+    ],
+    showIf: hasDegree,
   },
 
   // ── Bloco 2 · Reconhecimento (A/B/C/D) ──────────────────────────
@@ -183,7 +194,7 @@ export const QUESTIONS = [
   // ── Bloco 4 · Negócios ──────────────────────────────────────────
   {
     id: 'n_empresa', block: 'negocios', type: 'single', title: 'Empresa fora dos EUA',
-    prompt: 'Você trabalha há pelo menos 1 ano numa empresa fora dos EUA, como dono, sócio, executivo ou funcionário?',
+    prompt: 'Você trabalha numa empresa fora dos EUA, como dono, sócio, executivo ou funcionário?',
     options: SIM_NAO(),
   },
   {
@@ -195,6 +206,13 @@ export const QUESTIONS = [
       { value: 'Executivo / Gerente', label: 'Executivo(a) ou gerente' },
       { value: 'Funcionário com Conhecimento Especializado', label: 'Funcionário(a) com conhecimento especializado' },
     ],
+    showIf: hasCompany,
+  },
+  {
+    // Requisito legal do L-1, igual ao VisaMatch (path_l1_um_ano): "Não" zera o L-1.
+    id: 'n_um_ano', block: 'negocios', type: 'single', title: '1 ano na empresa',
+    prompt: 'Você trabalhou pelo menos 1 ano, sem interrupção, nessa empresa nos últimos 3 anos?',
+    options: SIM_NAO(),
     showIf: hasCompany,
   },
   {
