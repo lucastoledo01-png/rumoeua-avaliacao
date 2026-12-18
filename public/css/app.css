@@ -35,6 +35,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 body[data-view="intro"] .flow,
 body[data-view="intro"] [data-flow-only] { display: none !important; }
 body[data-view="flow"] .landing,
+body[data-view="flow"] .showcase,
 body[data-view="flow"] .landing-info { display: none; }
 
 /* ───────────────────────── Topbar + progresso ───────────────────────── */
@@ -145,28 +146,66 @@ body[data-view="flow"] [data-intro-only] { display: none; }
 .vf-cta--light { background: var(--vf-paper); color: var(--vf-navy); }
 .vf-cta--light:hover { background: #fff; }
 
+/* Cartão do topo: caminho + gráfico, no tema escuro do relatório */
+.landing__demo { margin: 32px 0 0; display: grid; justify-items: center; gap: 10px; }
+.landing__caption { font-size: 13px; color: var(--vf-ink-3); }
+.hero-card {
+  width: min(100%, 420px); padding: 22px 20px 18px; border-radius: 20px;
+  display: grid; gap: 14px; text-decoration: none;
+  background: var(--navy-900); color: var(--on-dark);
+  box-shadow: 0 32px 64px -32px rgba(21, 41, 64, .75);
+  transition: transform 220ms var(--ease);
+}
+.hero-card:hover { transform: translateY(-3px); }
+.hero-card:focus-visible { outline: 3px solid var(--vf-red); outline-offset: 4px; }
+.hero-card__tag { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--vf-red-soft); }
+.hero-card__tag span { width: 7px; height: 7px; border-radius: 50%; background: var(--vf-red); }
+.hero-card__title { margin-top: -6px; font-family: var(--font-display); font-size: 1.125rem; font-weight: 800; color: #fff; }
+.hero-card__path {
+  display: grid; gap: 2px; padding: 14px 16px; border-radius: 14px;
+  background: var(--vf-paper); color: var(--vf-navy); border-left: 4px solid var(--vf-red);
+}
+.hero-card__path span { font-size: 12px; font-weight: 600; color: var(--vf-ink-3); }
+.hero-card__path strong { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.hero-card__path em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--vf-ink-2); }
+.hero-card__path b {
+  justify-self: start; margin-top: 6px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 11px 3px 8px; border-radius: var(--r-pill); background: var(--vf-navy); color: var(--vf-paper); font-size: 12px; font-weight: 700;
+}
+.hero-card__path b::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--seal-color); }
+.hero-card__radar { margin: -8px auto -12px; width: min(100%, 330px); }
+.hero-card__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: 12px; border-top: 1px solid var(--navy-line); font-size: 12.5px; color: var(--on-dark-2);
+}
+.hero-card__badges { display: flex; gap: 6px; }
+.hero-card__badges span {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 15px;
+  background: var(--navy-700); border: 1px solid color-mix(in oklch, var(--vf-red) 55%, var(--navy-line));
+}
+
 /* Vitrine: faixa azul-marinho com o relatório como documento branco por cima */
-.showcase { background: var(--vf-navy); color: var(--vf-paper); border-top: 4px solid var(--vf-red); }
+.showcase { background: var(--vf-paper-2); color: var(--vf-navy); border-top: 1px solid var(--vf-line); }
 .showcase__inner { max-width: 1180px; margin: 0 auto; padding: 44px 14px 56px; display: grid; gap: 32px; align-items: start; }
 .showcase__aside { padding: 0 4px; }
-.showcase__title { font-family: var(--font-display); font-size: clamp(1.7rem, 5.4vw, 2.4rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.08; color: #fff; }
+.showcase__title { font-family: var(--font-display); font-size: clamp(1.7rem, 5.4vw, 2.4rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.08; color: var(--vf-navy); }
 .showcase__list { margin-top: 22px; display: grid; gap: 14px; }
 .showcase__list li { display: grid; gap: 2px; padding-left: 16px; border-left: 2px solid var(--vf-red); }
-.showcase__list strong { font-family: var(--font-display); font-weight: 800; font-size: 1.0625rem; color: #fff; }
-.showcase__list span { font-size: 15px; line-height: 1.5; color: color-mix(in oklch, var(--vf-paper) 72%, transparent); }
+.showcase__list strong { font-family: var(--font-display); font-weight: 800; font-size: 1.0625rem; color: var(--vf-navy); }
+.showcase__list span { font-size: 15px; line-height: 1.5; color: var(--vf-ink-2); }
 .showcase__aside .vf-cta { margin-top: 26px; }
 .showcase__doc { margin: 0; display: grid; gap: 12px; min-width: 0; }
-.showcase__caption { font-size: 13px; line-height: 1.5; color: color-mix(in oklch, var(--vf-paper) 65%, transparent); padding: 0 4px; }
+.showcase__caption { font-size: 13px; line-height: 1.5; color: var(--vf-ink-3); padding: 0 4px; }
 
 /* O documento */
 .vf-report {
-  background: #fff; color: var(--vf-navy);
+  background: var(--navy-900); color: var(--on-dark);
   border-radius: 16px; overflow: hidden;
-  box-shadow: 0 2px 0 rgba(255, 255, 255, .06), 0 40px 80px -30px rgba(0, 0, 0, .55);
+  box-shadow: 0 40px 80px -36px rgba(21, 41, 64, .7);
 }
 .vf-report__bar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px 18px; background: #0F2033; border-bottom: 3px solid var(--vf-red);
+  padding: 14px 18px; background: #0A1726; border-bottom: 3px solid var(--vf-red);
 }
 .vf-report__bar img { height: 24px; width: auto; }
 .vf-report__bar span { font-size: 12.5px; font-weight: 600; color: color-mix(in oklch, var(--vf-paper) 75%, transparent); }
@@ -175,7 +214,7 @@ body[data-view="flow"] [data-intro-only] { display: none; }
 .vf-annotated { display: grid; gap: 10px; }
 .vf-note {
   font-family: var(--font-display); font-size: 13.5px; font-weight: 700; line-height: 1.4;
-  color: var(--vf-red); padding-left: 12px; border-left: 2px solid var(--vf-red); max-width: 30em;
+  color: var(--vf-red-soft); padding-left: 12px; border-left: 2px solid var(--vf-red); max-width: 30em;
 }
 
 .landing-info { border-top: 1px solid var(--vf-line); font-family: var(--font-text); }
@@ -190,7 +229,8 @@ body[data-view="flow"] [data-intro-only] { display: none; }
 .landing__fine { margin-top: 28px; font-size: 13px; color: var(--vf-ink-3); }
 
 @media (min-width: 960px) {
-  .landing { padding: 72px 24px 64px; }
+  .landing { padding: 36px 24px 48px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 56px; align-items: center; }
+  .landing__demo { margin: 0; }
   .vf-cta { width: auto; }
   .showcase__inner { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; padding: 72px 24px 88px; }
   .showcase__aside { position: sticky; top: calc(var(--topbar-h) + 40px); }
@@ -786,3 +826,30 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 :is(.report, .vf-report) .radar .area { fill: var(--vf-navy); fill-opacity: .1; stroke: var(--vf-navy); }
 /* No documento branco da landing, os cartões internos ficam em papel quente para destacar */
 .vf-report { --navy-800: var(--vf-paper); --navy-700: var(--vf-paper-2); border: 0; }
+
+/* ───────────────────────── Tema escuro VisaFit (landing) ─────────────────────────
+   O relatório de exemplo e o cartão do topo usam o fundo escuro do relatório antigo,
+   agora em azul-marinho, com detalhes em vermelho e selos em tons claros. */
+.vf-dark {
+  --navy-900: #0F2033;
+  --navy-800: #152940;
+  --navy-700: #1D3553;
+  --navy-line: #2C4767;
+  --on-dark: #F9F5F0;
+  --on-dark-2: #C3CBD5;
+  --on-dark-3: #8B99AB;
+  --white: #fff;
+  --sky: var(--vf-red-soft);
+  --seal-forte: #4FD69C;
+  --seal-moderado: #7CC4FF;
+  --seal-desenvolvimento: #F4B740;
+  --seal-incompativel: #EF6F73;
+  --seal-na: #7189AB;
+}
+.vf-report.vf-dark { --navy-800: #152940; --navy-700: #1D3553; border: 0; }
+.vf-dark .path-card { background: var(--vf-paper); color: var(--vf-navy); border-left: 4px solid var(--vf-red); }
+.vf-dark .path-card__seal { background: var(--vf-navy); color: var(--vf-paper); }
+.vf-dark .radar .area { fill: var(--vf-red); fill-opacity: .3; stroke: var(--vf-red-soft); }
+.vf-dark .badge.is-unlocked { background: var(--navy-700); border-color: color-mix(in oklch, var(--vf-red) 60%, var(--navy-line)); }
+.vf-dark .badge.is-unlocked .badge__name { color: #fff; }
+.vf-dark .badge__tip { background: var(--vf-paper); color: var(--vf-navy); }

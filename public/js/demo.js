@@ -14,9 +14,10 @@ export const DEMO_ANSWERS = {
   n_tratado: 'nao', v_familia: 'nao', v_oferta: 'nao', v_fundos: 'Sim, mas prefiro parcelar',
 };
 
-const SEAL_HEX = {
-  'Perfil Forte': '#1E7B53', 'Perfil Moderado': '#2F5F9E', 'Perfil em Desenvolvimento': '#A86A12',
-  'Perfil Incompatível': '#A53338', 'Não se aplica': '#8A94A2',
+// Cores dos selos via CSS: o tema (claro ou escuro) decide o tom.
+const SEAL_VAR = {
+  'Perfil Forte': 'var(--seal-forte)', 'Perfil Moderado': 'var(--seal-moderado)', 'Perfil em Desenvolvimento': 'var(--seal-desenvolvimento)',
+  'Perfil Incompatível': 'var(--seal-incompativel)', 'Não se aplica': 'var(--seal-na)',
 };
 const SHORT = { 'EB-2 NIW': 'NIW', 'Family Based': 'Family' };
 const label = (id, v) => QUESTIONS.find(q => q.id === id)?.options?.find(o => o.value === v)?.label ?? v;
@@ -28,12 +29,12 @@ function radarSvg(visas) {
   const poly = f => visas.map((v, i) => pt(i, R * f(v)).map(n => n.toFixed(1)).join(',')).join(' ');
   const rings = [0.25, 0.5, 0.75, 1].map(k => `<polygon class="grid" points="${poly(() => k)}"/>`).join('');
   const axes = visas.map((_, i) => { const [x, y] = pt(i, R); return `<line class="axis" x1="${CX}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join('');
-  const dots = visas.map((v, i) => { const [x, y] = pt(i, R * v.score / 100); return `<circle class="pt" r="6" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" fill="${SEAL_HEX[v.label] ?? SEAL_HEX['Não se aplica']}"/>`; }).join('');
+  const dots = visas.map((v, i) => { const [x, y] = pt(i, R * v.score / 100); return `<circle class="pt" r="6" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" style="fill:${SEAL_VAR[v.label] ?? SEAL_VAR['Não se aplica']}"/>`; }).join('');
   const labels = visas.map((v, i) => {
     const [x, y] = pt(i, R + 26);
     const anchor = Math.abs(x - CX) < 8 ? 'middle' : x > CX ? 'start' : 'end';
     const base = y < CY - R * 0.6 ? y - 14 : y > CY + R * 0.6 ? y + 10 : y - 4;
-    const color = v.applicable ? SEAL_HEX[v.label] : '';
+    const color = v.applicable ? SEAL_VAR[v.label] : '';
     return `<text class="lbl" x="${x.toFixed(1)}" y="${base.toFixed(1)}" text-anchor="${anchor}">${e(SHORT[v.visto] ?? v.visto)}</text>` +
       `<text class="lbl-score" x="${x.toFixed(1)}" y="${(base + 17).toFixed(1)}" text-anchor="${anchor}"${color ? ` style="fill:${color}"` : ''}>${v.applicable ? v.score : '—'}</text>`;
   }).join('');
@@ -118,4 +119,24 @@ export function renderDemo(root) {
       </div>
     </div>
     </div>`;
+}
+
+// Cartão do topo da landing: o pedaço do relatório que mais chama atenção (caminho + gráfico).
+export function renderHeroCard(root) {
+  const a = DEMO_ANSWERS;
+  const res = computeResults(a);
+  const badges = unlockedBadges(a, res);
+  const top = res.top;
+  const icons = BADGES.filter(b => badges.includes(b.id)).slice(0, 5).map(b => `<span>${b.icon}</span>`).join('');
+  root.innerHTML = `
+    <p class="hero-card__tag"><span aria-hidden="true"></span>Relatório de probabilidade</p>
+    <p class="hero-card__title">Perfil da Ana, engenheira</p>
+    <div class="hero-card__path">
+      <span>Seu caminho</span>
+      <strong>${e(top.visto)}</strong>
+      <em>${e(top.title)}</em>
+      <b data-seal="${e(top.label)}">${e(top.label)}, nota ${top.score}</b>
+    </div>
+    <div class="hero-card__radar">${radarSvg(res.visas)}</div>
+    <p class="hero-card__foot"><span class="hero-card__badges" aria-hidden="true">${icons}</span><span>${badges.length} conquistas</span></p>`;
 }

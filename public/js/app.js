@@ -11,7 +11,7 @@ import { canEdit, afterMessages, shouldFailOpen, milestoneBump } from './flow.js
 import { formatWhatsapp } from './validate.js';
 import { track } from './analytics.js';
 import { buildWhatsappText, whatsappLink } from './whatsapp.js';
-import { renderDemo } from './demo.js';
+import { renderDemo, renderHeroCard } from './demo.js';
 
 const $ = sel => document.querySelector(sel);
 const body = document.body;
@@ -411,8 +411,12 @@ function editFrom(qId) {
 }
 
 // ── Início ──────────────────────────────────────────────────────
+const FLOW_PATH = '/avaliacao';
+
 async function start() {
   body.dataset.view = 'flow';
+  // Tela própria da ferramenta: muda o endereço (mantendo as UTMs) para o voltar do navegador levar à landing.
+  if (location.pathname !== FLOW_PATH) history.pushState({ view: 'flow' }, '', FLOW_PATH + location.search);
   window.scrollTo({ top: 0 });
   track('rumo_start');
   report.update(state.results, state.badges);
@@ -432,6 +436,8 @@ async function start() {
 function initStatic() {
   const demo = document.getElementById('demo-report');
   if (demo) renderDemo(demo);
+  const hero = document.getElementById('hero-card');
+  if (hero) renderHeroCard(hero);
   document.querySelectorAll('[data-guide-name]').forEach(n => { n.textContent = CONFIG.guide.name; });
   document.querySelectorAll('[data-guide-role]').forEach(n => { n.textContent = CONFIG.guide.role; });
   document.querySelectorAll('[data-guide-photo], #guide-avatar').forEach(img => { img.src = CONFIG.guide.photo; });
@@ -449,6 +455,12 @@ function initStatic() {
     started = true;
     start();
   }));
+  // Voltar do navegador na conversa: recarrega a landing limpa.
+  window.addEventListener('popstate', () => {
+    if (location.pathname !== FLOW_PATH && body.dataset.view === 'flow') location.reload();
+  });
+  // Link direto para /avaliacao abre a conversa sem passar pela landing.
+  if (location.pathname === FLOW_PATH) { started = true; start(); }
   flushPendingLead();
 }
 
