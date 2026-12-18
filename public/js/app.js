@@ -509,6 +509,7 @@ const FLOW_PATH = '/avaliacao';
 
 async function start() {
   body.dataset.view = 'flow';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F9F5F0');
   // Tela própria da ferramenta: muda o endereço (mantendo as UTMs) para o voltar do navegador levar à landing.
   if (location.pathname !== FLOW_PATH) history.pushState({ view: 'flow' }, '', FLOW_PATH + location.search);
   window.scrollTo({ top: 0 });

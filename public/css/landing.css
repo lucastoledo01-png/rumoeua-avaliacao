@@ -483,3 +483,7 @@ html[data-variant="b"] .lp__fx > .lp__stripes { display: block; }
   .lp-foot__links { flex-direction: column; align-items: center; gap: 14px; }
   .lp-foot__links a { padding: 2px 0; }
 }
+
+/* Fim da página no celular (18/12): o que aparece abaixo do rodapé (rolagem elástica do iPhone e
+   barra do Safari) segue o preto do rodapé, e não o fundo azul nem o bege. */
+html:has(body[data-view="intro"]) { background: #000; }
