@@ -265,16 +265,18 @@
             </div>
           </dl>
 
+          <div id="report-lock" class="report-lock" data-locked>
+          <div class="report-lock__pill" data-lock-note>
+            <p><span aria-hidden="true">🔒</span> <span data-lock-text>Finalize sua análise para ver o relatório completo</span></p>
+            <button type="button" class="report-lock__back" data-pane-tab="chat" aria-controls="chat-pane">Voltar para a análise</button>
+          </div>
+          <div class="report-lock__body" data-lock-body inert aria-hidden="true">
           <section id="path-card" class="path-card" data-state="hidden" aria-live="polite">
             <p class="path-card__kicker">Seu caminho</p>
             <p class="path-card__title">???</p>
             <p class="path-card__visa">Aparece no fim da conversa</p>
             <span class="path-card__seal" hidden></span>
           </section>
-
-          <div id="report-lock" class="report-lock" data-locked>
-          <p class="report-lock__pill" data-lock-note><span aria-hidden="true">🔒</span> <span data-lock-text>Finalize sua análise para ver o relatório completo</span></p>
-          <div class="report-lock__body" data-lock-body inert aria-hidden="true">
           <section class="report__section" aria-labelledby="sec-compat">
             <header class="section-head"><span class="section-num">01</span><h3 id="sec-compat">Compatibilidade</h3></header>
             <div class="radar-wrap">

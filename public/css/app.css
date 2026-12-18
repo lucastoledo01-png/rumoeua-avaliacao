@@ -1073,3 +1073,25 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 }
 #report.vf-dark { border: 0; }
 #report.vf-dark:focus, #report.vf-dark:focus-visible { outline: none; }
+
+/* Relatório bloqueado (18/12): "Seu caminho" também fica desfocado, o aviso do cadeado sobe para
+   cima dele e traz um botão de volta para a conversa (no iPhone ninguém acha a seta do topo). */
+.report-lock__pill { flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: 20px; max-width: 340px; }
+.report-lock__pill p { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.report-lock__back {
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; border: 0;
+  padding: 11px 20px; border-radius: var(--r-pill); background: var(--vf-red); color: #fff; width: 100%;
+}
+.report-lock__back:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.report-lock__body > .path-card { margin-bottom: var(--s-4, 24px); }
+
+/* "Seu caminho" do relatório com a mesma bandeira apagada do cartão da página inicial, no lugar do anel */
+#report.vf-dark .path-card { position: relative; overflow: hidden; isolation: isolate; }
+#report.vf-dark .path-card::after {
+  content: ''; position: absolute; z-index: -1; inset: -30% -40px -30% auto; width: 320px; border: 0; border-radius: 0; opacity: .15;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 100'%3E%3Crect width='190' height='100' fill='white'/%3E%3Crect y='0.00' width='190' height='7.69' fill='%23B22234'/%3E%3Crect y='15.38' width='190' height='7.69' fill='%23B22234'/%3E%3Crect y='30.77' width='190' height='7.69' fill='%23B22234'/%3E%3Crect y='46.15' width='190' height='7.69' fill='%23B22234'/%3E%3Crect y='61.54' width='190' height='7.69' fill='%23B22234'/%3E%3Crect y='76.92' width='190' height='7.69' fill='%23B22234'/%3E%3Crect y='92.31' width='190' height='7.69' fill='%23B22234'/%3E%3Crect width='76.0' height='53.8' fill='%230B2545'/%3E%3Cg fill='white'%3E%3Ccircle cx='6.3' cy='5.4' r='1.6'/%3E%3Ccircle cx='19.0' cy='5.4' r='1.6'/%3E%3Ccircle cx='31.7' cy='5.4' r='1.6'/%3E%3Ccircle cx='44.3' cy='5.4' r='1.6'/%3E%3Ccircle cx='57.0' cy='5.4' r='1.6'/%3E%3Ccircle cx='69.7' cy='5.4' r='1.6'/%3E%3Ccircle cx='12.7' cy='10.8' r='1.6'/%3E%3Ccircle cx='25.3' cy='10.8' r='1.6'/%3E%3Ccircle cx='38.0' cy='10.8' r='1.6'/%3E%3Ccircle cx='50.7' cy='10.8' r='1.6'/%3E%3Ccircle cx='63.3' cy='10.8' r='1.6'/%3E%3Ccircle cx='6.3' cy='16.2' r='1.6'/%3E%3Ccircle cx='19.0' cy='16.2' r='1.6'/%3E%3Ccircle cx='31.7' cy='16.2' r='1.6'/%3E%3Ccircle cx='44.3' cy='16.2' r='1.6'/%3E%3Ccircle cx='57.0' cy='16.2' r='1.6'/%3E%3Ccircle cx='69.7' cy='16.2' r='1.6'/%3E%3Ccircle cx='12.7' cy='21.5' r='1.6'/%3E%3Ccircle cx='25.3' cy='21.5' r='1.6'/%3E%3Ccircle cx='38.0' cy='21.5' r='1.6'/%3E%3Ccircle cx='50.7' cy='21.5' r='1.6'/%3E%3Ccircle cx='63.3' cy='21.5' r='1.6'/%3E%3Ccircle cx='6.3' cy='26.9' r='1.6'/%3E%3Ccircle cx='19.0' cy='26.9' r='1.6'/%3E%3Ccircle cx='31.7' cy='26.9' r='1.6'/%3E%3Ccircle cx='44.3' cy='26.9' r='1.6'/%3E%3Ccircle cx='57.0' cy='26.9' r='1.6'/%3E%3Ccircle cx='69.7' cy='26.9' r='1.6'/%3E%3Ccircle cx='12.7' cy='32.3' r='1.6'/%3E%3Ccircle cx='25.3' cy='32.3' r='1.6'/%3E%3Ccircle cx='38.0' cy='32.3' r='1.6'/%3E%3Ccircle cx='50.7' cy='32.3' r='1.6'/%3E%3Ccircle cx='63.3' cy='32.3' r='1.6'/%3E%3Ccircle cx='6.3' cy='37.7' r='1.6'/%3E%3Ccircle cx='19.0' cy='37.7' r='1.6'/%3E%3Ccircle cx='31.7' cy='37.7' r='1.6'/%3E%3Ccircle cx='44.3' cy='37.7' r='1.6'/%3E%3Ccircle cx='57.0' cy='37.7' r='1.6'/%3E%3Ccircle cx='69.7' cy='37.7' r='1.6'/%3E%3Ccircle cx='12.7' cy='43.1' r='1.6'/%3E%3Ccircle cx='25.3' cy='43.1' r='1.6'/%3E%3Ccircle cx='38.0' cy='43.1' r='1.6'/%3E%3Ccircle cx='50.7' cy='43.1' r='1.6'/%3E%3Ccircle cx='63.3' cy='43.1' r='1.6'/%3E%3Ccircle cx='6.3' cy='48.5' r='1.6'/%3E%3Ccircle cx='19.0' cy='48.5' r='1.6'/%3E%3Ccircle cx='31.7' cy='48.5' r='1.6'/%3E%3Ccircle cx='44.3' cy='48.5' r='1.6'/%3E%3Ccircle cx='57.0' cy='48.5' r='1.6'/%3E%3Ccircle cx='69.7' cy='48.5' r='1.6'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat;
+  transform: skewY(-4deg) rotate(-3deg);
+  -webkit-mask-image: linear-gradient(to left, #000 0%, rgba(0,0,0,.85) 25%, rgba(0,0,0,.5) 50%, rgba(0,0,0,.18) 72%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, rgba(0,0,0,.85) 25%, rgba(0,0,0,.5) 50%, rgba(0,0,0,.18) 72%, transparent 100%);
+  animation: none; pointer-events: none;
+}
