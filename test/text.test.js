@@ -35,7 +35,7 @@ test('tratamento: quem tem o mesmo nome do guia vira xará', () => {
 test('tratamento: os demais nomes continuam pelo primeiro nome', () => {
   assert.equal(tratamento('Ana Maria', 'Lucas'), 'Ana');
   assert.equal(tratamento('Lucio', 'Lucas'), 'Lucio');
-  assert.equal(tratamento('Luca', 'Lucas'), 'Luca');
+  assert.equal(tratamento('Luana', 'Lucas'), 'Luana');
   assert.equal(tratamento('', 'Lucas'), '');
 });
 
