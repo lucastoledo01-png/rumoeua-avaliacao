@@ -260,6 +260,26 @@ export const QUESTIONS = [
   },
 ];
 
+// O que fazer para fortalecer cada critério ("Seu próximo nível" do diagnóstico).
+// RASCUNHO: passa por revisão jurídica da LIV antes de ir ao ar.
+export const ACTIONS = {
+  t_premios: 'Inscreva o seu trabalho em prêmios do setor e guarde o comprovante de cada reconhecimento.',
+  t_assoc: 'Procure uma associação da sua área que exija destaque para entrar.',
+  t_midia: 'Matérias e entrevistas sobre o seu trabalho contam. Comece pelos veículos do seu setor.',
+  t_avaliador: 'Aceite convites para bancas, júris ou revisão de artigos e peça a declaração de cada um.',
+  t_contrib: 'Documente o impacto do que você criou: quem usa, quem cita e que resultado trouxe.',
+  t_lideranca: 'Registre os cargos de liderança com cartas da organização descrevendo o seu papel.',
+  t_salario: 'Junte comprovantes de remuneração e uma pesquisa salarial da sua área para comparar.',
+  t_artigos: 'Publique artigos em revistas ou veículos reconhecidos da sua área.',
+  t_artes: 'Reúna números de bilheteria, vendas, streams ou contratos.',
+  t_exposicoes: 'Inscreva o seu trabalho em mostras e festivais de destaque.',
+  c_cartas: 'Peça cartas a pessoas reconhecidas na sua área que conheçam o seu trabalho.',
+  c_pesquisa: 'Participe de um projeto de pesquisa e guarde a comprovação da sua participação.',
+  c_palestras: 'Dê palestras ou ajude a organizar eventos da sua área e guarde os convites.',
+  c_cursos: 'Faça cursos e treinamentos na sua área e guarde os certificados.',
+  c_licenca: 'Tire o registro no conselho da sua profissão ou uma certificação reconhecida.',
+};
+
 // Placeholders interpolados (e escapados) por text.js: {nome}, {visto}, {n}.
 export const MESSAGES = {
   intro: [
@@ -286,11 +306,11 @@ export const MESSAGES = {
     vinculos: 'Tudo respondido!',
   },
   dynamic: {
-    firstBadge: 'Primeira conquista desbloqueada! 🏅 Ela fica guardada no painel, na seção Conquistas.',
+    firstBadge: 'Primeira conquista desbloqueada! 🏅 Ela fica guardada no seu relatório, que é liberado no fim.',
     fiveBadges: 'Já são {n} conquistas, {nome}. O seu perfil está ganhando corpo.',
     halfway: 'Metade do caminho! Falta pouco.',
-    strongVisa: 'Olha só: o {visto} já passou de 70 pontos. Fica de olho nele.',
-    leader: 'Até aqui, quem lidera é o {visto}, com {n} pontos.',
+    strongVisa: 'Olha só: um dos vistos já passou de 70 pontos. Você descobre qual no fim.',
+    leader: 'O seu relatório está tomando forma. O visto que lidera aparece no fim da conversa.',
   },
   // Fim das perguntas: botão para ver o resultado e etapa de análise.
   readyForResult: 'Pronto, {nome}! Já tenho tudo o que preciso.',
@@ -302,17 +322,17 @@ export const MESSAGES = {
   ],
   beforeLead: [
     'O seu caminho já apareceu no relatório. 🎉',
-    'Para liberar o diagnóstico completo, com pontos fortes, lacunas e alertas, me diz onde te encontro:',
+    'Para liberar o relatório completo, com a nota dos 7 vistos, as suas conquistas e o diagnóstico, me diz onde te encontro:',
   ],
   afterLead: [
-    'Recebi, {nome}! O seu diagnóstico completo foi liberado.',
+    'Recebi, {nome}! O seu relatório completo foi liberado.',
     'Dependendo do seu resultado, um dos nossos parceiros especialistas da LIV Immigration Law poderá te chamar no WhatsApp que você deixou. Lembrando: isto é uma triagem inicial, não um parecer jurídico.',
   ],
-  leadQueued: 'Não consegui enviar o seu contato agora, mas liberei o diagnóstico mesmo assim. Vou tentar enviar de novo sozinho.',
+  leadQueued: 'Não consegui enviar o seu contato agora, mas liberei o relatório mesmo assim. Vou tentar enviar de novo sozinho.',
   finalOptions: {
-    diagnosis: 'Ver meu diagnóstico',
-    specialist: 'Falar com um especialista',
+    diagnosis: 'Ver meu relatório completo',
+    specialist: 'Iniciar meu processo com a LIV',
   },
-  afterDiagnosis: 'Pronto, abri o seu diagnóstico no relatório.',
+  afterDiagnosis: 'Pronto, abri o seu relatório completo.',
   afterSpecialist: 'Abri o WhatsApp em outra aba. Se não abriu, <a href="{link}" target="_blank" rel="noopener">toque aqui</a>.',
 };

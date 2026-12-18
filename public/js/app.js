@@ -10,6 +10,7 @@ import { appendLeadCard } from './lead.js';
 import { canEdit, afterMessages, shouldFailOpen, milestoneBump } from './flow.js';
 import { formatWhatsapp } from './validate.js';
 import { track } from './analytics.js';
+import { buildWhatsappText, whatsappLink } from './whatsapp.js';
 
 const $ = sel => document.querySelector(sel);
 const body = document.body;
@@ -72,6 +73,7 @@ function updateProgress() {
   const visible = visibleQuestions(state.answers);
   const answered = visible.filter(q => q.id in state.answers).length;
   setProgress((85 * weight(answered)) / weight(visible.length));
+  report.setLockProgress(visible.length ? answered / visible.length : 0);
 }
 
 function setPane(pane) {
@@ -115,7 +117,8 @@ async function handleAnswer(q, value, index) {
   report.update(state.results, state.badges);
 
   // 3. chips "+N VISTO"
-  chat.showChips(deltas.map(d => `+${d.delta} ${shortName(d.visto)}`));
+  // Sem nome de visto: o relatório está bloqueado e o chip não pode entregar quem lidera.
+  chat.showChips(deltas.slice(0, 1).map(d => `+${d.delta} pontos`));
   deltas.forEach(d => report.showDelta(d.visto, d.delta));
 
   // 4. toasts das badges novas; o botão Relatório só conta marcos
@@ -140,8 +143,11 @@ async function handleAnswer(q, value, index) {
     chat.system(`Bloco ${n} de ${BLOCKS.length} concluído`);
     await chat.say([MESSAGES.blockDone[q.block]]);
     // Número ao vivo: quem lidera até aqui (menos no último bloco, que leva à revelação).
-    const lead = state.results.top;
-    if (lead && n < BLOCKS.length) await chat.say([MESSAGES.dynamic.leader], { visto: lead.visto, n: lead.score });
+    // Aviso genérico, uma vez só: o nome do visto que lidera fica para o fim.
+    if (state.results.top && n < BLOCKS.length && !state.firedDynamic.has('leader')) {
+      state.firedDynamic.add('leader');
+      await chat.say([MESSAGES.dynamic.leader]);
+    }
   }
 }
 
@@ -158,7 +164,7 @@ async function sayDynamic() {
   const answered = visible.filter(q => q.id in state.answers).length;
   await once('halfway', answered >= Math.ceil(visible.length / 2) && answered < visible.length);
   const strong = state.results.visas.find(v => v.applicable && v.score >= 70);
-  await once('strongVisa', Boolean(strong), { visto: strong?.visto ?? '' });
+  await once('strongVisa', Boolean(strong));
 }
 
 // ── Laço principal ──────────────────────────────────────────────
@@ -210,12 +216,26 @@ async function finish(my) {
   setStage('reveal');
   const { top } = state.results;
   report.revealPath(top);
+  // O diagnóstico de verdade já entra (borrado) e o cadeado diz o que vai abrir.
+  const diag = computeDiagnosis(state.answers, state.results);
+  report.setDiagnosis(diag);
+  report.setLockText(lockTextAfterReveal(diag));
   report.celebrate();
   report.tabReady();
   track('rumo_path_reveal', { visto: top?.visto ?? null, label: top?.label ?? null });
   await chat.say(MESSAGES.beforeLead);
   if (my !== runId) return;
   onFinish();
+}
+
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+function lockTextAfterReveal(diag) {
+  const partes = [];
+  if (diag.fortes.length) partes.push(plural(diag.fortes.length, 'ponto forte', 'pontos fortes'));
+  if (diag.lacunas.length) partes.push(plural(diag.lacunas.length, 'lacuna', 'lacunas'));
+  if (diag.proximoNivel.length) partes.push('o seu próximo nível');
+  const lista = partes.length ? `: a nota dos 7 vistos, ${partes.join(', ')}` : '';
+  return `Deixe seu contato para liberar o relatório completo${lista}`;
 }
 
 function setStatus(text) {
@@ -331,8 +351,11 @@ async function unlockAfterLead(contact, { queued = false } = {}) {
   // O card some e vira a bolha da pessoa com o contato (ajuda a notar erro de digitação).
   $('#chat [data-lead-card]')?.remove();
   chat.addUserBubble('__lead', `${contact.email} · ${formatWhatsapp(contact.whatsapp)}`, '', { editable: false });
-  report.setDiagnosis(computeDiagnosis(state.answers, state.results));
-  report.unlockDiagnosis();
+  const diag = computeDiagnosis(state.answers, state.results);
+  report.setDiagnosis(diag);
+  report.unlockReport();
+  const link = whatsappLink(CONFIG.cta.whatsapp, buildWhatsappText({ answers: state.answers, results: state.results, diagnosis: diag, brand: CONFIG.brand.name }));
+  report.setCta(link, () => track('rumo_cta_click', { origem: 'relatorio' }));
   report.tabReady();
   track('rumo_lead_submit', { visto: top?.visto ?? null, label: top?.label ?? null, partner: top?.partner ?? null, queued });
   try {
@@ -347,12 +370,9 @@ async function unlockAfterLead(contact, { queued = false } = {}) {
 async function finalChoices() {
   const { top } = state.results;
   const options = [{ value: 'diagnosis', label: MESSAGES.finalOptions.diagnosis }];
-  let link = '';
-  if (CONFIG.cta.whatsapp) {
-    const text = top ? `Olá! Fiz a avaliação da ${CONFIG.brand.name} e o meu caminho foi ${top.visto}.` : `Olá! Fiz a avaliação da ${CONFIG.brand.name}.`;
-    link = `https://wa.me/${CONFIG.cta.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
-    options.push({ value: 'specialist', label: MESSAGES.finalOptions.specialist, href: link });
-  }
+  const diag = computeDiagnosis(state.answers, state.results);
+  const link = whatsappLink(CONFIG.cta.whatsapp, buildWhatsappText({ answers: state.answers, results: state.results, diagnosis: diag, brand: CONFIG.brand.name }));
+  if (link) options.push({ value: 'specialist', label: MESSAGES.finalOptions.specialist, href: link });
   while (options.length) {
     const choice = await chat.choose(options, { id: '__final', label: 'Próximo passo' });
     const picked = options.splice(options.findIndex(o => o.value === choice), 1)[0];
@@ -362,7 +382,7 @@ async function finalChoices() {
       requestAnimationFrame(() => report.scrollToDiagnosis());
       await chat.say([MESSAGES.afterDiagnosis]);
     } else {
-      track('rumo_cta_click');
+      track('rumo_cta_click', { origem: 'chat' });
       await chat.say([MESSAGES.afterSpecialist], { link });
     }
   }
@@ -384,7 +404,7 @@ function editFrom(qId) {
   state.results = computeResults(state.answers);
   state.badges = unlockedBadges(state.answers, state.results);
   report.update(state.results, state.badges);
-  if (state.stage !== 'flow') { setStage('flow'); report.resetPath(); report.stopAnalysis(); report.clearTab(); setStatus('online'); }
+  if (state.stage !== 'flow') { setStage('flow'); report.resetPath(); report.lockReport(); report.stopAnalysis(); report.clearTab(); setStatus('online'); }
   updateProgress();
   run();
 }

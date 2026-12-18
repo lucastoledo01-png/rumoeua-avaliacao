@@ -15,8 +15,8 @@ export function appendLeadCard(chatRoot, { onSubmit }) {
   li.className = 'lead-card';
   li.dataset.leadCard = '';
   li.innerHTML = `
-    <h3>Seu diagnóstico está pronto</h3>
-    <p>Deixe seu e-mail e WhatsApp para liberar os pontos fortes, as lacunas e os alertas do seu perfil.</p>
+    <h3>Seu relatório está pronto</h3>
+    <p>Deixe seu e-mail e WhatsApp para liberar a nota dos 7 vistos, as suas conquistas e o diagnóstico completo.</p>
     <form novalidate>
       <div class="lead-field">
         <label for="lead-email">E-mail</label>
@@ -33,7 +33,7 @@ export function appendLeadCard(chatRoot, { onSubmit }) {
         </div>
       </div>
       <p class="lead-error" role="alert"></p>
-      <button class="btn btn--primary" type="submit">Liberar diagnóstico</button>
+      <button class="btn btn--primary" type="submit">Liberar relatório completo</button>
       <p class="lead-legal">Usamos seus dados só para falar com você sobre esta avaliação.</p>
     </form>`;
 
@@ -100,7 +100,7 @@ export function appendLeadCard(chatRoot, { onSubmit }) {
     button.innerHTML = '<span class="spinner" aria-hidden="true"></span>Enviando…';
     try {
       await onSubmit({ email: mail, whatsapp: `${COUNTRIES[c].ddi}${digits}`, country: c });
-      form.innerHTML = '<p class="lead-done"><strong>Recebido!</strong> O diagnóstico completo foi liberado no relatório.</p>';
+      form.innerHTML = '<p class="lead-done"><strong>Recebido!</strong> O relatório completo foi liberado.</p>';
     } catch {
       error.textContent = 'Não consegui enviar agora. Confira a sua conexão e tente de novo.';
       button.disabled = false;

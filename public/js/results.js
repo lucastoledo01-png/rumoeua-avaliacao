@@ -1,6 +1,7 @@
 // Notas por visto, "Seu caminho", badges e diagnóstico por regras. Sem DOM.
 import { calcScore, getClass } from './scoring.js';
 import { buildProfile, isApplicable, visibleQuestions } from './mapping.js';
+import { ACTIONS } from './script.js';
 
 // Ordem = desempate do "Seu caminho" e dos eixos do radar.
 export const VISAS = [
@@ -245,5 +246,48 @@ export function computeDiagnosis(answers, results) {
     lacunas: lacunas.slice(0, MAX_ITEMS),
     podeObter: podeObter.slice(0, MAX_ITEMS),
     alertas: alertas.slice(0, MAX_ITEMS),
+    proximoNivel: computeNextLevel(answers, results),
+    planoB: computePlanB(results),
   };
+}
+
+// ── Próximo nível e plano B ───────────────────────────────────────
+// Só critérios que a pessoa pode construir (talento e carreira). Família, oferta,
+// empresa e tratado ficam de fora: não dependem de esforço, e alguns mudam quais
+// perguntas aparecem.
+const BEST = { tiers: 'A', simConsigo: 'sim' };
+const MAX_LEVELS = 3;
+
+function bestValue(q) {
+  if (q.tiers) return BEST.tiers;
+  if (q.options?.some(o => o.value === 'consigo')) return BEST.simConsigo;
+  return null;
+}
+
+// Para o visto do topo: quanto a nota sobe se cada critério fraco ficar no nível
+// máximo. Recalcula com o mesmo calcScore, sem inventar número.
+export function computeNextLevel(answers, results) {
+  const top = results.top;
+  if (!top || top.score >= 100) return [];
+  const a = visibleAnswers(answers);
+  const out = [];
+  for (const q of visibleQuestions(answers)) {
+    if (!ACTIONS[q.id] || a[q.id] === undefined) continue;
+    const best = bestValue(q);
+    if (!best || a[q.id] === best) continue;
+    const next = computeResults({ ...answers, [q.id]: best }).visas.find(v => v.visto === top.visto);
+    if (!next?.applicable || next.score <= top.score) continue;
+    out.push({ id: q.id, titulo: q.title, visto: top.visto, de: top.score, para: next.score, acao: ACTIONS[q.id] });
+  }
+  return out.sort((x, y) => (y.para - y.de) - (x.para - x.de)).slice(0, MAX_LEVELS);
+}
+
+// Segundo visto mais compatível (mesma regra do "Seu caminho", sem o topo).
+export function computePlanB(results) {
+  let best = null;
+  for (const v of results.visas) {
+    if (!v.applicable || v.label === INCOMPATIBLE || v.visto === results.top?.visto) continue;
+    if (!best || v.raw > best.raw) best = v;
+  }
+  return best ? { visto: best.visto, title: best.title, score: best.score, label: best.label } : null;
 }

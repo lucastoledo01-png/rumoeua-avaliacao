@@ -127,7 +127,7 @@
         <h2>Como funciona</h2>
         <ol class="steps">
           <li><span><strong>Você responde pelo chat.</strong> Quase tudo é tocar numa opção, e você não precisa de nenhum documento.</span></li>
-          <li><span><strong>Seu perfil ganha nota em 7 vistos.</strong> A cada resposta, o relatório mostra quais encaixam melhor com você.</span></li>
+          <li><span><strong>Seu perfil ganha nota em 7 vistos.</strong> O relatório se monta a cada resposta e é liberado no fim da conversa.</span></li>
           <li><span><strong>Você recebe o diagnóstico completo.</strong> O visto mais forte para o seu perfil, o que já conta a seu favor e o que reforçar para chegar lá.</span></li>
         </ol>
 
@@ -178,6 +178,9 @@
             <span class="path-card__seal" hidden></span>
           </section>
 
+          <div id="report-lock" class="report-lock" data-locked>
+          <p class="report-lock__pill" data-lock-note><span aria-hidden="true">🔒</span> <span data-lock-text>Finalize sua análise para ver o relatório completo</span></p>
+          <div class="report-lock__body" data-lock-body inert aria-hidden="true">
           <section class="report__section" aria-labelledby="sec-compat">
             <header class="section-head"><span class="section-num">01</span><h3 id="sec-compat">Compatibilidade</h3></header>
             <div class="radar-wrap">
@@ -194,7 +197,7 @@
             <ul id="badge-grid" class="badge-grid"></ul>
           </section>
 
-          <section class="report__section report__section--diag" aria-labelledby="sec-diag" data-locked>
+          <section class="report__section report__section--diag" aria-labelledby="sec-diag">
             <header class="section-head"><span class="section-num">03</span><h3 id="sec-diag">Diagnóstico</h3></header>
             <div id="diagnosis" class="diagnosis">
               <div class="quad quad--fortes"><h4>Pontos fortes</h4><ul><li class="skel"></li><li class="skel"></li><li class="skel skel--short"></li></ul></div>
@@ -202,8 +205,15 @@
               <div class="quad quad--pode"><h4>Pode obter</h4><ul><li class="skel"></li><li class="skel skel--short"></li></ul></div>
               <div class="quad quad--alertas"><h4>Alertas</h4><ul><li class="skel"></li><li class="skel"></li></ul></div>
             </div>
-            <p class="diag-lock" data-lock-note>Liberado no fim da conversa</p>
+            <div id="next-level" class="next-level" hidden>
+              <h4>Seu próximo nível</h4>
+              <ul></ul>
+            </div>
+            <p id="plan-b" class="plan-b" hidden></p>
+            <a id="report-cta" class="report-cta" target="_blank" rel="noopener" hidden>Iniciar meu processo com a LIV</a>
           </section>
+          </div>
+          </div>
         </aside>
       </div>
     </section>

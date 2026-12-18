@@ -24,6 +24,14 @@ const EMPTY_TEXT = {
   alertas: 'Nenhum alerta para o seu perfil.',
 };
 const TOAST_MS = 5000;
+// Avisos "Conquista desbloqueada" enquanto o relatório está bloqueado. true = a pessoa
+// ganha o aviso a cada conquista (o painel continua borrado); false = nada até o fim.
+export const TOASTS_WHILE_LOCKED = true;
+// Borrão do relatório bloqueado: forte no começo, cai um pouco a cada resposta, sem
+// nunca deixar nome de visto ou nota legível.
+const BLUR_START = 10;
+const BLUR_END = 6;
+export const lockBlur = frac => +(BLUR_START - (BLUR_START - BLUR_END) * Math.max(0, Math.min(1, frac))).toFixed(1);
 const MAX_TOASTS = 3;
 
 const isMobile = () => window.matchMedia('(max-width: 880px)').matches;
@@ -52,6 +60,14 @@ export function createReport(root) {
   const badgeGrid = $('#badge-grid');
   const badgeCount = $('#badge-count');
   const diagSection = $('#diagnosis').closest('.report__section');
+  const lockRoot = $('#report-lock');
+  const lockBody = lockRoot.querySelector('[data-lock-body]');
+  const lockText = lockRoot.querySelector('[data-lock-text]');
+  const LOCK_DEFAULT = lockText.textContent;
+  const nextLevel = $('#next-level');
+  const planB = $('#plan-b');
+  const reportCta = $('#report-cta');
+  const isLocked = () => lockRoot.hasAttribute('data-locked');
   const toastsRoot = document.getElementById('toasts');
   const tabBadge = document.getElementById('tab-badge');
   const reportTab = document.querySelector('[data-pane-tab="report"]');
@@ -332,6 +348,21 @@ export function createReport(root) {
         ? items.map(t => `<li>${escapeHtml(t)}</li>`).join('')
         : `<li class="is-empty">${EMPTY_TEXT[key]}</li>`;
     }
+    const levels = diag.proximoNivel ?? [];
+    nextLevel.hidden = !levels.length;
+    nextLevel.querySelector('ul').innerHTML = levels.map(l =>
+      `<li><strong>${escapeHtml(l.titulo)}:</strong> o ${escapeHtml(l.visto)} sobe de ${l.de} para ${l.para}.` +
+      (l.acao ? `<span>${escapeHtml(l.acao)}</span>` : '') + '</li>').join('');
+    const b = diag.planoB;
+    planB.hidden = !b;
+    planB.innerHTML = b ? `<strong>Plano B:</strong> ${escapeHtml(b.visto)} (${escapeHtml(b.title)}), com ${b.score} pontos, ${escapeHtml(b.label)}.` : '';
+  }
+
+  // ── Cadeado do relatório ──────────────────────────────────────
+  function setLock(on) {
+    lockRoot.toggleAttribute('data-locked', on);
+    lockBody.inert = on;
+    if (on) lockBody.setAttribute('aria-hidden', 'true'); else lockBody.removeAttribute('aria-hidden');
   }
 
   return {
@@ -364,14 +395,25 @@ export function createReport(root) {
       if (!b) return;
       tiles[id].classList.add('is-unlocked');
       restartAnimation(tiles[id], 'is-new', 760);
+      if (isLocked() && !TOASTS_WHILE_LOCKED) return;
       queue.push(b);
       pumpToasts();
     },
     revealPath,
     resetPath,
     setDiagnosis,
-    unlockDiagnosis() {
-      diagSection.removeAttribute('data-locked');
+    // frac = respostas / perguntas visíveis
+    setLockProgress(frac) {
+      lockRoot.style.setProperty('--lock-blur', `${lockBlur(frac)}px`);
+    },
+    setLockText(text) { lockText.textContent = text ?? LOCK_DEFAULT; },
+    lockReport() { setLock(true); lockText.textContent = LOCK_DEFAULT; },
+    unlockReport() { setLock(false); },
+    setCta(href, onClick) {
+      reportCta.hidden = !href;
+      if (!href) return;
+      reportCta.href = href;
+      reportCta.onclick = onClick ?? null;
     },
     startAnalysis() {
       root.classList.add('is-analyzing');

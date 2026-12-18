@@ -589,20 +589,42 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 .skel { height: 9px; border-radius: var(--r-pill); background: var(--navy-700); }
 .skel--short { width: 60%; }
 
-.report__section--diag[data-locked] .diagnosis { filter: blur(5px); user-select: none; pointer-events: none; }
-.report__section--diag[data-locked] .diagnosis::after { content: none; }
-.report__section--diag[data-locked]::after {
-  content: ''; position: absolute; inset: 56px 0 0; border-radius: var(--r-md); pointer-events: none;
-  background: linear-gradient(100deg, transparent 30%, color-mix(in oklch, var(--sky) 14%, transparent) 50%, transparent 70%);
+/* Relatório bloqueado: tudo abaixo de "Seu caminho" fica borrado até o lead.
+   O borrão é forte de propósito (nomes e notas ilegíveis) e cai um pouco a cada
+   resposta (--lock-blur, calculado em report.js), para parecer intencional e não defeito. */
+.report-lock { position: relative; }
+.report-lock__body { transition: filter 600ms var(--ease); }
+.report-lock[data-locked] .report-lock__body { filter: blur(var(--lock-blur, 9px)); user-select: none; pointer-events: none; }
+.report-lock[data-locked]::after {
+  content: ''; position: absolute; inset: 0; border-radius: var(--r-md); pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in oklch, var(--sky) 10%, transparent) 50%, transparent 70%);
   background-size: 200% 100%; animation: shimmer 2.2s linear infinite;
 }
 @keyframes shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
-.diag-lock {
-  position: absolute; left: 50%; top: calc(50% + 24px); transform: translate(-50%, -50%);
-  padding: 8px 14px; border-radius: var(--r-pill); background: var(--navy-900); border: 1px solid var(--navy-line);
-  font-size: var(--fs-xs); font-weight: 700; color: var(--on-dark); white-space: nowrap; z-index: 2;
+.report-lock__pill {
+  position: sticky; top: 16px; z-index: 3; margin: 0 auto var(--s-3); width: fit-content; max-width: 100%;
+  display: flex; align-items: center; gap: 8px; text-align: center;
+  padding: 10px 16px; border-radius: var(--r-pill); background: var(--navy-900); border: 1px solid color-mix(in oklch, var(--sky) 45%, var(--navy-line));
+  box-shadow: var(--shadow-card);
+  font-size: var(--fs-sm); font-weight: 700; color: var(--white); line-height: 1.35;
 }
-.report__section--diag:not([data-locked]) .diag-lock { display: none; }
+.report-lock:not([data-locked]) .report-lock__pill { display: none; }
+.next-level, .plan-b { margin-top: var(--s-3); }
+.next-level { padding: 14px; border-radius: var(--r-md); background: var(--navy-800); border: 1px solid var(--navy-line); border-top: 3px solid var(--sky); }
+.next-level h4 { font-size: var(--fs-sm); font-weight: 800; color: var(--sky); margin-bottom: var(--s-2); }
+.next-level ul { display: grid; gap: 8px; }
+.next-level li { font-size: var(--fs-xs); line-height: 1.45; color: var(--on-dark); }
+.next-level li strong { color: var(--white); }
+.next-level li span { display: block; color: var(--on-dark-2); }
+.plan-b { font-size: var(--fs-xs); line-height: 1.45; color: var(--on-dark-2); }
+.plan-b strong { color: var(--white); }
+.report-cta {
+  display: block; margin-top: var(--s-4); padding: 14px 18px; border-radius: var(--r-pill); text-align: center;
+  background: var(--sky); color: var(--navy-900); font-weight: 800; font-size: var(--fs-sm); text-decoration: none;
+  box-shadow: var(--shadow-card);
+}
+.report-cta[hidden] { display: none; }
+.report-cta:hover { filter: brightness(1.06); }
 
 /* ───────────────────────── Toasts ───────────────────────── */
 .toasts { position: fixed; right: var(--s-4); bottom: var(--s-4); z-index: 60; display: grid; gap: var(--s-2); pointer-events: none; }
@@ -727,7 +749,7 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
-  .report__section--diag[data-locked]::after { animation: none; }
+  .report-lock[data-locked]::after { animation: none; }
   .chathead__report.is-pulse::after { animation: none; opacity: 1; }
   .report.is-analyzing > :not(.report__analyzing) { animation: none; opacity: .6; }
   .chathead__report.is-ready { animation: none; background: rgba(255, 255, 255, .32); }

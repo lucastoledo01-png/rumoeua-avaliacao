@@ -112,7 +112,8 @@ test('mensagens da análise, do fim e da falha do envio existem', () => {
   assert.ok(MESSAGES.readyForResult.includes('{nome}'));
   assert.ok(MESSAGES.resultCta.length > 0);
   assert.ok(Array.isArray(MESSAGES.analysis) && MESSAGES.analysis.length >= 3);
-  assert.ok(MESSAGES.dynamic.leader.includes('{visto}') && MESSAGES.dynamic.leader.includes('{n}'));
+  // Relatório bloqueado: nenhuma fala do guia pode entregar visto ou nota antes do fim.
+  for (const key of ['leader', 'strongVisa']) assert.ok(!/\{visto\}|\{n\}/.test(MESSAGES.dynamic[key]), key);
   assert.ok(MESSAGES.finalOptions.diagnosis && MESSAGES.finalOptions.specialist);
   assert.ok(MESSAGES.afterDiagnosis.length > 0);
   assert.ok(MESSAGES.afterSpecialist.includes('{link}'));
