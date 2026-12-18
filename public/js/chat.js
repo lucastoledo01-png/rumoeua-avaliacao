@@ -94,7 +94,8 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     }
   }
 
-  async function say(htmls, extra = {}) {
+  // variant: '' (fala comum), 'fact' (cartão de fato) ou 'alert' (aviso).
+  async function say(htmls, extra = {}, { variant = '', icon = '' } = {}) {
     const my = epoch;
     const t = timing();
     for (const html of htmls) {
@@ -102,7 +103,8 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
       check(my);
       await typeFor(t.typing, my);
       const li = el('li', 'msg msg--guide');
-      const bubble = el('div', 'bubble', interpolate(html, { ...vars(), ...extra }) + meta());
+      const ico = icon ? `<span class="bubble__icon" aria-hidden="true">${icon}</span>` : '';
+      const bubble = el('div', `bubble${variant ? ` bubble--${variant}` : ''}`, ico + interpolate(html, { ...vars(), ...extra }) + meta());
       li.append(bubble);
       root.append(li);
       moveAvatar(bubble);
@@ -111,19 +113,24 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
   }
 
   // ── Perguntas ─────────────────────────────────────────────────
+  // Sem q.prompt, a pergunta já foi dita antes (fluxo do VisaMatch): só abre a resposta.
   async function ask(q, prev) {
     const my = epoch;
-    await typeFor(timing().question, my);
+    if (q.prompt) await typeFor(timing().question, my);
+    check(my);
 
-    const li = el('li', 'msg msg--guide msg--question');
+    const li = el('li', `msg msg--guide msg--question${q.prompt ? '' : ' msg--answer-only'}`);
     li.dataset.q = q.id;
-    const bubble = el('div', 'bubble', interpolate(q.prompt, vars()) + meta());
     const answer = el('div', 'answer');
     answer.setAttribute('role', 'group');
-    answer.setAttribute('aria-label', q.title);
-    li.append(bubble, answer);
+    answer.setAttribute('aria-label', q.title || 'Sua resposta');
+    if (q.prompt) {
+      const bubble = el('div', 'bubble', interpolate(q.prompt, vars()) + meta());
+      li.append(bubble);
+      moveAvatar(bubble);
+    }
+    li.append(answer);
     root.append(li);
-    moveAvatar(bubble);
 
     return new Promise((resolve, reject) => {
       let timer = null;
@@ -146,6 +153,7 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
         pending = null;
         answer.setAttribute('aria-disabled', 'true');
         answer.remove();
+        if (!q.prompt) li.remove(); // só tinha a resposta: não deixa item vazio na conversa
         resolve(value);
       };
       pending = { reject, cleanup };
@@ -153,6 +161,7 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
 
       let focusTarget;
       if (q.type === 'text') focusTarget = buildText(q, prev, answer, submit);
+      else if (q.type === 'masked') focusTarget = buildMasked(q, answer, submit);
       else if (q.type === 'multi') focusTarget = buildMulti(q, prev, answer, submit);
       else focusTarget = buildSingle(q, prev, answer, value => {
         clearTimeout(timer);
@@ -213,10 +222,10 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     });
     const sync = () => {
       buttons.forEach(b => b.setAttribute('aria-pressed', String(selected.has(b.dataset.value))));
-      cont.disabled = selected.size === 0;
+      cont.disabled = !q.allowEmpty && selected.size === 0;
     };
     cont.addEventListener('click', () => {
-      if (selected.size) submit(q.options.map(o => o.value).filter(v => selected.has(v)));
+      if (selected.size || q.allowEmpty) submit(q.options.map(o => o.value).filter(v => selected.has(v)));
     });
     wrap.append(...buttons);
     answer.append(wrap, cont);
@@ -224,28 +233,104 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     return buttons[0];
   }
 
+  const SEND_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>';
+  function sendButton() {
+    const cont = el('button', 'send-btn', SEND_SVG);
+    cont.type = 'button';
+    cont.setAttribute('aria-label', 'Enviar');
+    return cont;
+  }
+
+  // q.free: texto livre (só tira os espaços das pontas, sem limite curto), como o
+  // waitInput do VisaMatch. Sem q.free: nome curto, com cleanName (60 caracteres).
+  // q.shortcut: botão ao lado do campo; tocar nele responde { shortcut: true }.
   function buildText(q, prev, answer, submit) {
     const row = el('div', 'text-answer');
     const input = document.createElement('input');
     input.type = 'text';
-    input.maxLength = q.maxLength ?? 60;
+    input.maxLength = q.maxLength ?? (q.free ? 2000 : 60);
     input.placeholder = q.placeholder ?? '';
-    input.autocomplete = q.id === 'nome' ? 'given-name' : 'off';
-    input.setAttribute('aria-label', q.title);
+    input.autocomplete = q.autocomplete ?? (q.id === 'nome' ? 'given-name' : 'off');
+    if (q.autocapitalize) input.setAttribute('autocapitalize', q.autocapitalize);
+    input.setAttribute('aria-label', q.title || 'Sua resposta');
     input.enterKeyHint = 'send';
     if (typeof prev === 'string') input.value = prev;
-    const cont = el('button', 'send-btn',
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>');
-    cont.type = 'button';
-    cont.setAttribute('aria-label', 'Enviar');
-    const valid = () => cleanName(input.value).length >= (q.minLength ?? 1);
+    const cont = sendButton();
+    const clean = v => (q.free ? String(v).trim() : cleanName(v));
+    const valid = () => clean(input.value).length >= (q.minLength ?? 1);
     const sync = () => { cont.disabled = !valid(); };
-    const go = () => { if (valid()) submit(cleanName(input.value)); };
+    const go = () => { if (valid()) submit(clean(input.value)); };
     input.addEventListener('input', sync);
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     cont.addEventListener('click', go);
     row.append(input, cont);
     answer.append(row);
+    if (q.shortcut) {
+      const wrap = el('div', 'options answer__shortcut');
+      const btn = el('button', 'option', `<span class="option__label">${escapeHtml(q.shortcut)}</span>`);
+      btn.type = 'button';
+      btn.addEventListener('click', () => submit({ shortcut: true }));
+      wrap.append(btn);
+      answer.append(wrap);
+    }
+    sync();
+    return input;
+  }
+
+  // Campo com máscara de data (MM/AAAA ou DD/MM/AAAA). q.mask: 'mm/aaaa' | 'dd/mm/aaaa';
+  // q.validate(v) devolve null ou a mensagem de erro; q.current: botão "Atual" (vale 'atual').
+  function buildMasked(q, answer, submit) {
+    const row = el('div', 'text-answer');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'numeric';
+    input.autocomplete = 'off';
+    const longa = q.mask === 'dd/mm/aaaa';
+    input.maxLength = longa ? 10 : 7;
+    input.placeholder = longa ? 'DD/MM/AAAA' : 'MM/AAAA';
+    input.setAttribute('aria-label', q.title || input.placeholder);
+    input.enterKeyHint = 'send';
+    const hint = el('p', 'answer__error');
+    hint.setAttribute('role', 'alert');
+    const cont = sendButton();
+    const format = raw => {
+      let v = raw.replace(/\D/g, '');
+      if (longa) {
+        v = v.slice(0, 8);
+        if (v.length > 4) return `${v.slice(0, 2)}/${v.slice(2, 4)}/${v.slice(4)}`;
+        if (v.length > 2) return `${v.slice(0, 2)}/${v.slice(2)}`;
+        return v;
+      }
+      v = v.slice(0, 6);
+      return v.length > 2 ? `${v.slice(0, 2)}/${v.slice(2)}` : v;
+    };
+    const complete = v => v.length === (longa ? 10 : 7);
+    const sync = () => {
+      const v = input.value;
+      const err = complete(v) ? q.validate?.(v) : null;
+      cont.disabled = !complete(v) || Boolean(err);
+      hint.textContent = err ?? '';
+      input.toggleAttribute('aria-invalid', Boolean(err));
+    };
+    const go = () => {
+      const v = input.value;
+      if (!complete(v)) return;
+      const err = q.validate?.(v);
+      if (err) { hint.textContent = err; return; }
+      submit(v);
+    };
+    input.addEventListener('input', () => { input.value = format(input.value); sync(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    cont.addEventListener('click', go);
+    row.append(input);
+    if (q.current) {
+      const now = el('button', 'option option--inline', '<span class="option__label">Atual</span>');
+      now.type = 'button';
+      now.addEventListener('click', () => submit('atual'));
+      row.append(now);
+    }
+    row.append(cont);
+    answer.append(row, hint);
     sync();
     return input;
   }
@@ -378,5 +463,14 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     reveal(node);
   }
 
-  return { say, ask, choose, analyze, addUserBubble, truncateFrom, showChips, system, append, reveal, cancel };
+  // Âncora invisível no começo de uma etapa: truncateFrom(id) apaga dela em diante.
+  function marker(id) {
+    const li = el('li', 'msg msg--marker');
+    li.dataset.q = id;
+    li.hidden = true;
+    li.setAttribute('aria-hidden', 'true');
+    root.append(li);
+  }
+
+  return { say, ask, choose, analyze, addUserBubble, truncateFrom, showChips, system, append, reveal, cancel, marker };
 }

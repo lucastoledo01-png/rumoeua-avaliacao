@@ -1026,3 +1026,14 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .toast::before, .toast::after, .toast__icon { animation: none; } }
 /* "+N pontos": verde, tom positivo */
 .delta-chip { background: #1F9D6B; color: #fff; box-shadow: 0 6px 16px -8px rgba(31, 157, 107, .8); }
+
+/* Fluxo do VisaMatch: pergunta já dita antes (só a área de resposta), fatos, avisos e datas */
+.msg--answer-only .answer { margin-top: 0; }
+.bubble--fact { background: #EEF6FF; border-left: 3px solid var(--sky); }
+.bubble--alert { background: #FFF5E0; border-left: 3px solid #E0A100; }
+.bubble__icon { margin-right: 6px; }
+.answer__shortcut { margin-top: 8px; }
+.answer__error { margin: 6px 2px 0; font-size: .82rem; color: #A53338; min-height: 0; }
+.answer__error:empty { display: none; }
+.option--inline { flex: none; width: auto; padding: 8px 12px; }
+.text-answer input[aria-invalid] { box-shadow: 0 0 0 2px #A53338; }
