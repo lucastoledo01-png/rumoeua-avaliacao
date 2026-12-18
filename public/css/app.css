@@ -988,3 +988,41 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 .toast__name { color: #fff; }
 .toast__blurb { color: rgba(249, 245, 240, .72); }
 @media all { .toast__icon { width: 34px; height: 34px; font-size: 18px; } }
+
+/* ── Aviso de conquista, versão 2 (18/12): medalha, brilho e tempo restante ── */
+.toast {
+  position: relative; overflow: hidden; gap: 14px; padding: 12px 16px 14px 12px; border-radius: 18px;
+  background: linear-gradient(135deg, #1D3858 0%, #152940 60%, #11223A 100%);
+  border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 24px 48px -20px rgba(5, 10, 18, .75), 0 0 0 1px rgba(79, 214, 156, .10);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* Brilho que atravessa o cartão uma vez ao entrar */
+.toast::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .14) 50%, transparent 65%);
+  transform: translateX(-120%); animation: toast-shine 1.1s cubic-bezier(.22, 1, .36, 1) .25s forwards;
+}
+/* Barra fina do tempo que falta para o aviso sumir */
+.toast::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; transform-origin: left;
+  background: linear-gradient(90deg, #4FD69C, #8BE7BF); animation: toast-timer var(--toast-ms, 5000ms) linear forwards;
+}
+@keyframes toast-shine { to { transform: translateX(120%); } }
+@keyframes toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* Medalha: disco claro com anel verde, pula ao aparecer */
+.toast__icon, .toast .toast__icon {
+  width: 46px; height: 46px; border-radius: 50%; font-size: 22px;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #F9F5F0 45%, #E9DFD0 100%);
+  box-shadow: 0 0 0 2px rgba(79, 214, 156, .85), 0 0 0 6px rgba(79, 214, 156, .14), 0 8px 18px -8px rgba(0, 0, 0, .6);
+  animation: medal-pop 620ms cubic-bezier(.34, 1.56, .64, 1) both;
+}
+@keyframes medal-pop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.toast__text { gap: 2px; }
+.toast__kicker { color: #4FD69C; font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: .01em; }
+.toast__name { font-size: 15px; line-height: 20px; font-weight: 700; color: #fff; }
+.toast__blurb { font-size: 12.5px; line-height: 17px; color: rgba(249, 245, 240, .7); }
+@media all { .toast { padding: 10px 14px 12px 10px; } .toast__icon, .toast .toast__icon { width: 40px; height: 40px; font-size: 19px; } }
+@media (prefers-reduced-motion: reduce) { .toast::before, .toast::after, .toast__icon { animation: none; } }
+/* "+N pontos": verde, tom positivo */
+.delta-chip { background: #1F9D6B; color: #fff; box-shadow: 0 6px 16px -8px rgba(31, 157, 107, .8); }
