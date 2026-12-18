@@ -1,7 +1,7 @@
 // Gravação no Supabase do VisaFit pela API REST (PostgREST), com a chave secreta do
 // servidor. Sem SUPABASE_URL/SUPABASE_SERVICE_KEY (rodando local sem .env), cai num
 // arquivo JSONL em data/, só para desenvolvimento.
-import { appendFile, mkdir } from 'node:fs/promises';
+import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
 export function createSupabaseStore({ url, key, fetchImpl = fetch }) {
@@ -42,8 +42,65 @@ export function createSupabaseStore({ url, key, fetchImpl = fetch }) {
     async logEvent(sessionId, event, data = {}) {
       await req('POST', '/events', { session_id: sessionId ?? null, event, data }, 'return=minimal');
     },
+
+    // Consultas do painel (/painel). Só leitura, sempre paginadas.
+    async listLeads({ limit = 50, offset = 0, q = '', hubspot = '' } = {}) {
+      let path = `/leads?select=${LEAD_COLS}&order=created_at.desc&limit=${lim(limit)}&offset=${off(offset)}`;
+      const busca = encodeURIComponent(termo(q));
+      if (busca) path += `&or=(nome.ilike.*${busca}*,email.ilike.*${busca}*,whatsapp.ilike.*${busca}*)`;
+      if (HUBSPOT_STATUS.includes(hubspot)) path += `&hubspot_status=eq.${hubspot}`;
+      return list(path);
+    },
+    async listSessions({ limit = 50, offset = 0, status = 'parcial', q = '' } = {}) {
+      let path = `/sessions?select=${SESSION_COLS}&order=updated_at.desc&limit=${lim(limit)}&offset=${off(offset)}`;
+      if (status === 'parcial' || status === 'completo') path += `&status=eq.${status}`;
+      const busca = encodeURIComponent(termo(q));
+      if (busca) path += `&nome=ilike.*${busca}*`;
+      return list(path);
+    },
+    async getLead(id) {
+      if (!/^[0-9a-f-]{36}$/i.test(String(id))) return null;
+      const rows = await req('GET', `/leads?id=eq.${encodeURIComponent(id)}&select=*`);
+      return rows?.[0] ?? null;
+    },
+    async getSession(id) {
+      const rows = await req('GET', `/sessions?id=eq.${encodeURIComponent(id)}&select=*`);
+      return rows?.[0] ?? null;
+    },
+    async resumo() {
+      const desde = new Date(Date.now() - 7 * 864e5).toISOString();
+      const [conversas, parciais, leads, leads7, hubspotErro] = await Promise.all([
+        count('/sessions?select=id'),
+        count('/sessions?select=id&status=eq.parcial'),
+        count('/leads?select=id'),
+        count(`/leads?select=id&created_at=gte.${desde}`),
+        count('/leads?select=id&hubspot_status=eq.erro'),
+      ]);
+      return { conversas, parciais, leads, leads7, hubspotErro };
+    },
   };
+
+  // Lista com o total (Prefer: count=exact devolve "0-49/123" em Content-Range).
+  async function list(path) {
+    const res = await fetchImpl(base + path, { headers: { ...headers, Prefer: 'count=exact' } });
+    if (!res.ok) throw new Error(`supabase GET ${path.split('?')[0]}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
+    const total = Number((res.headers.get('content-range') || '').split('/')[1]) || 0;
+    return { rows: await res.json(), total };
+  }
+  async function count(path) {
+    const res = await fetchImpl(`${base}${path}&limit=1`, { method: 'HEAD', headers: { ...headers, Prefer: 'count=exact' } });
+    if (!res.ok) throw new Error(`supabase HEAD ${path.split('?')[0]}: HTTP ${res.status}`);
+    return Number((res.headers.get('content-range') || '').split('/')[1]) || 0;
+  }
 }
+
+const LEAD_COLS = 'id,created_at,session_id,nome,email,whatsapp,visto,score,classificacao,partner,utm,hubspot_status,hubspot_error,hubspot_synced_at';
+const SESSION_COLS = 'id,created_at,updated_at,nome,etapa,utm,status,lead_id';
+const HUBSPOT_STATUS = ['pendente', 'enviado', 'erro', 'ignorado'];
+const lim = n => Math.min(Math.max(Number(n) || 50, 1), 200);
+const off = n => Math.max(Number(n) || 0, 0);
+// Termo de busca seguro para o filtro do PostgREST: sem vírgula, parênteses, asterisco etc.
+export const termo = q => String(q ?? '').normalize('NFC').replace(/[^\p{L}\p{N}@.+\- ]/gu, '').trim().slice(0, 60);
 
 export function createFileStore(file = process.env.LEADS_FILE ?? 'data/leads.jsonl') {
   const path = resolve(file);
@@ -59,6 +116,55 @@ export function createFileStore(file = process.env.LEADS_FILE ?? 'data/leads.jso
     updateLead: (id, patch) => write('lead_update', { id, ...patch }),
     completeSession: (sessionId, leadId, extra) => write('session_complete', { sessionId, leadId, ...extra }),
     logEvent: (sessionId, event, data) => write('event', { sessionId, event, data }),
+    ...painelDoArquivo(path),
+  };
+}
+
+// Painel em desenvolvimento: reconstrói sessões e leads a partir do JSONL.
+function painelDoArquivo(path) {
+  async function ler() {
+    let txt = '';
+    try { txt = await readFile(path, 'utf8'); } catch { /* ainda sem arquivo */ }
+    const sessions = new Map(), leads = new Map();
+    for (const linha of txt.split('\n')) {
+      if (!linha.trim()) continue;
+      let e; try { e = JSON.parse(linha); } catch { continue; }
+      if (e.type === 'session') {
+        const s = sessions.get(e.sessionId) || { id: e.sessionId, created_at: e.at, status: 'parcial', lead_id: null };
+        sessions.set(e.sessionId, { ...s, updated_at: e.at, nome: e.nome ?? s.nome, etapa: e.step ?? s.etapa, profile: e.profile ?? s.profile, answers: e.answers ?? s.answers, utm: e.utm ?? s.utm });
+      } else if (e.type === 'session_complete') {
+        const s = sessions.get(e.sessionId); if (s) Object.assign(s, { status: 'completo', lead_id: e.leadId, updated_at: e.at });
+      } else if (e.type === 'lead') {
+        const { type, at, ...row } = e; leads.set(e.id, { hubspot_status: 'pendente', ...row, created_at: at, updated_at: at });
+      } else if (e.type === 'lead_update') {
+        const l = leads.get(e.id); if (l) { const { type, at, id, ...patch } = e; Object.assign(l, patch, { updated_at: at }); }
+      }
+    }
+    const desc = (a, b) => String(b.updated_at ?? b.created_at).localeCompare(String(a.updated_at ?? a.created_at));
+    return { sessions: [...sessions.values()].sort(desc), leads: [...leads.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))) };
+  }
+  const pagina = (rows, limit, offset) => ({ rows: rows.slice(off(offset), off(offset) + lim(limit)), total: rows.length });
+  const tem = (q, ...campos) => { const t = termo(q).toLowerCase(); return !t || campos.some(c => String(c ?? '').toLowerCase().includes(t)); };
+  return {
+    async listLeads({ limit, offset, q, hubspot } = {}) {
+      const { leads } = await ler();
+      return pagina(leads.filter(l => tem(q, l.nome, l.email, l.whatsapp) && (!HUBSPOT_STATUS.includes(hubspot) || l.hubspot_status === hubspot)), limit, offset);
+    },
+    async listSessions({ limit, offset, status = 'parcial', q } = {}) {
+      const { sessions } = await ler();
+      return pagina(sessions.filter(s => (status !== 'parcial' && status !== 'completo' || s.status === status) && tem(q, s.nome)), limit, offset);
+    },
+    async getLead(id) { return (await ler()).leads.find(l => l.id === id) ?? null; },
+    async getSession(id) { return (await ler()).sessions.find(s => s.id === id) ?? null; },
+    async resumo() {
+      const { sessions, leads } = await ler();
+      const desde = new Date(Date.now() - 7 * 864e5).toISOString();
+      return {
+        conversas: sessions.length, parciais: sessions.filter(s => s.status === 'parcial').length,
+        leads: leads.length, leads7: leads.filter(l => l.created_at >= desde).length,
+        hubspotErro: leads.filter(l => l.hubspot_status === 'erro').length,
+      };
+    },
   };
 }
 

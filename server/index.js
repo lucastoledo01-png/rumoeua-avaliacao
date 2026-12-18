@@ -7,13 +7,14 @@ import { dirname, join } from 'node:path';
 import { isValidEmail, parseWhatsapp } from '../public/js/validate.js';
 import { createStoreFromEnv } from './store.js';
 import { diagnose, cleanUtm, syncHubspot as defaultSyncHubspot } from './leads.js';
+import { createPainel } from './painel.js';
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const SESSION_ID = /^[A-Za-z0-9-]{8,64}$/;
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultSyncHubspot, hubspotToken = process.env.HUBSPOT_TOKEN } = {}) {
+export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultSyncHubspot, hubspotToken = process.env.HUBSPOT_TOKEN, painelSenha = process.env.PAINEL_SENHA } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '200kb' }));
@@ -68,6 +69,9 @@ export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultS
       if (!res.headersSent) res.status(500).json({ ok: false, error: 'save_failed' });
     }
   });
+
+  // Painel de administração (login com PAINEL_SENHA).
+  app.use('/painel', createPainel({ store, syncHubspot, hubspotToken, senha: painelSenha }));
 
   // Imagens mudam pouco: 1 dia de cache. JS/CSS/HTML seguem revalidando (ETag) para
   // cada publicação aparecer na hora.

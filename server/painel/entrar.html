@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel VisaFit</title>
+  <link rel="icon" href="/favicon.ico">
+  <style>
+    :root { --navy: #152940; --red: #A53338; --paper: #F9F5F0; --ink-2: #5B6B80; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center; background: var(--navy); font: 15px/1.5 Inter, system-ui, sans-serif; color: var(--navy); }
+    form { width: min(360px, 92vw); background: var(--paper); border-radius: 20px; padding: 32px 28px; display: grid; gap: 14px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
+    h1 { margin: 0; font: 700 22px/1.2 Manrope, Inter, system-ui, sans-serif; }
+    p { margin: 0; color: var(--ink-2); }
+    label { font-weight: 600; font-size: 13px; }
+    input { width: 100%; padding: 12px 14px; border: 1px solid #D8D2C8; border-radius: 12px; font: inherit; background: #fff; }
+    input:focus { outline: 3px solid color-mix(in srgb, var(--red) 35%, transparent); border-color: var(--red); }
+    button { padding: 12px; border: 0; border-radius: 999px; background: var(--red); color: #fff; font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; }
+    .erro { color: var(--red); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <form method="post" action="/painel/entrar">
+    <h1>Painel VisaFit</h1>
+    <p>Leads e conversas da avaliação.</p>
+    <p class="erro" id="erro" hidden></p>
+    <label for="senha">Senha</label>
+    <input id="senha" name="senha" type="password" autocomplete="current-password" required autofocus>
+    <button type="submit">Entrar</button>
+  </form>
+  <script>
+    const e = new URLSearchParams(location.search).get('erro');
+    const msg = { senha: 'Senha errada.', bloqueado: 'Muitas tentativas. Espere 15 minutos.' }[e];
+    if (msg) { const p = document.getElementById('erro'); p.textContent = msg; p.hidden = false; }
+  </script>
+</body>
+</html>

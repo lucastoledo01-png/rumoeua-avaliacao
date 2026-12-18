@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel VisaFit</title>
+  <link rel="icon" href="/favicon.ico">
+  <style>
+    :root {
+      --navy: #152940; --navy-2: #1D3553; --red: #A53338; --paper: #F9F5F0; --line: #E4DED4;
+      --ink: #152940; --ink-2: #5B6B80; --ink-3: #8A96A6;
+      --forte: #1F9D6B; --moderado: #3D7DD8; --desenv: #D9961C; --incomp: #C9474C;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.5 Inter, system-ui, sans-serif; }
+    header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--navy); color: #fff; }
+    header h1 { margin: 0; font: 700 18px Manrope, Inter, system-ui, sans-serif; }
+    header form { margin-left: auto; }
+    header button { background: transparent; border: 1px solid rgba(255,255,255,.3); color: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
+    main { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+    .resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .num { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+    .num b { display: block; font: 700 26px Manrope, Inter, sans-serif; }
+    .num span { color: var(--ink-2); font-size: 13px; }
+    .num.alerta b { color: var(--incomp); }
+    .barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .abas { display: flex; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+    .abas button { border: 0; background: transparent; border-radius: 999px; padding: 7px 16px; font: 600 13px Inter, sans-serif; color: var(--ink-2); cursor: pointer; }
+    .abas button[aria-selected="true"] { background: var(--navy); color: #fff; }
+    input[type=search], select { padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; font: inherit; background: #fff; min-width: 320px; }
+    select { min-width: 0; }
+    .tabela { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { font-size: 12px; color: var(--ink-3); font-weight: 600; background: #FCFAF7; position: sticky; top: 0; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #F6F2EC; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .vazio { padding: 32px; text-align: center; color: var(--ink-2); }
+    .tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #EFEAE2; }
+    .tag::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--ink-3)); }
+    .pag { display: flex; gap: 8px; align-items: center; justify-content: flex-end; color: var(--ink-2); }
+    .pag button, .acao { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
+    .pag button:disabled { opacity: .4; cursor: default; }
+    aside { position: fixed; inset: 0 0 0 auto; width: min(560px, 100vw); background: #fff; box-shadow: -20px 0 60px -30px rgba(0,0,0,.4); transform: translateX(100%); visibility: hidden; transition: transform 220ms ease, visibility 0s 220ms; overflow: auto; z-index: 3; }
+    aside.aberto { transform: none; visibility: visible; transition: transform 220ms ease; }
+    .det { padding: 24px; display: grid; gap: 18px; }
+    .det h2 { margin: 0; font: 700 22px Manrope, Inter, sans-serif; }
+    .det h3 { margin: 0 0 8px; font-size: 13px; color: var(--ink-3); font-weight: 600; }
+    .det .fechar { justify-self: end; }
+    dl { margin: 0; display: grid; grid-template-columns: minmax(140px, auto) 1fr; gap: 6px 14px; }
+    dt { color: var(--ink-2); }
+    dd { margin: 0; word-break: break-word; }
+    .bloco { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+    .acao.whats { background: #1F9D6B; color: #fff; border-color: #1F9D6B; text-decoration: none; }
+    .acao.principal { background: var(--red); color: #fff; border-color: var(--red); }
+    .erro { color: var(--incomp); }
+    @media (max-width: 640px) { main { padding: 16px; } input[type=search] { min-width: 0; flex: 1; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Painel VisaFit</h1>
+    <form method="post" action="/painel/sair"><button type="submit">Sair</button></form>
+  </header>
+  <main>
+    <section class="resumo" id="resumo" aria-label="Resumo"></section>
+    <div class="barra">
+      <div class="abas" role="tablist">
+        <button role="tab" data-aba="leads" aria-selected="true">Leads</button>
+        <button role="tab" data-aba="parcial" aria-selected="false">Conversas parciais</button>
+      </div>
+      <input type="search" id="busca" placeholder="Buscar por nome, e-mail ou WhatsApp" aria-label="Buscar">
+      <select id="hubspot" aria-label="Status no HubSpot">
+        <option value="">HubSpot: todos</option>
+        <option value="enviado">Enviado</option>
+        <option value="erro">Erro</option>
+        <option value="pendente">Pendente</option>
+        <option value="ignorado">Ignorado</option>
+      </select>
+    </div>
+    <div class="tabela"><table><thead id="cab"></thead><tbody id="linhas"></tbody></table></div>
+    <div class="pag"><span id="contagem"></span><button id="ant">Anterior</button><button id="prox">Próxima</button></div>
+  </main>
+  <aside id="painel" aria-live="polite"></aside>
+
+<script>
+const POR_PAGINA = 50;
+const st = { aba: 'leads', offset: 0, total: 0, q: '', hubspot: '' };
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...filhos) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'style') n.style.cssText = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v != null) n.setAttribute(k, v);
+  }
+  for (const f of filhos.flat()) if (f != null) n.append(f instanceof Node ? f : String(f));
+  return n;
+};
+const data = iso => iso ? new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+const COR_CLASSE = { 'Perfil Forte': 'var(--forte)', 'Perfil Moderado': 'var(--moderado)', 'Em Desenvolvimento': 'var(--desenv)', 'Perfil Incompatível': 'var(--incomp)' };
+const COR_HUB = { enviado: 'var(--forte)', erro: 'var(--incomp)', pendente: 'var(--desenv)', ignorado: 'var(--ink-3)' };
+const tag = (texto, cor) => texto ? el('span', { class: 'tag', style: `--c:${cor || 'var(--ink-3)'}` }, texto) : '';
+const origem = utm => utm ? [utm.utm_source, utm.utm_medium, utm.utm_campaign].filter(Boolean).join(' / ') : '';
+
+async function api(caminho, opts) {
+  const res = await fetch('/painel/api' + caminho, opts);
+  if (res.status === 401) { location.href = '/painel'; throw new Error('login'); }
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'erro');
+  return json;
+}
+
+async function carregarResumo() {
+  try {
+    const r = await api('/resumo');
+    const box = $('#resumo'); box.replaceChildren(
+      el('div', { class: 'num' }, el('b', {}, r.leads), el('span', {}, 'leads no total')),
+      el('div', { class: 'num' }, el('b', {}, r.leads7), el('span', {}, 'leads nos últimos 7 dias')),
+      el('div', { class: 'num' }, el('b', {}, r.conversas), el('span', {}, 'conversas iniciadas')),
+      el('div', { class: 'num' }, el('b', {}, r.parciais), el('span', {}, 'pararam no meio')),
+      el('div', { class: 'num' + (r.hubspotErro ? ' alerta' : '') }, el('b', {}, r.hubspotErro), el('span', {}, 'com erro no HubSpot')),
+    );
+  } catch (e) { if (e.message !== 'login') $('#resumo').replaceChildren(el('p', { class: 'erro' }, 'Não deu para ler o resumo.')); }
+}
+
+async function carregarLista() {
+  const leads = st.aba === 'leads';
+  $('#hubspot').hidden = !leads;
+  $('#busca').placeholder = leads ? 'Buscar por nome, e-mail ou WhatsApp' : 'Buscar por nome';
+  $('#cab').replaceChildren(el('tr', {}, (leads
+    ? ['Quando', 'Nome', 'E-mail', 'WhatsApp', 'Visto principal', 'Nota', 'Classificação', 'HubSpot', 'Origem']
+    : ['Última resposta', 'Nome', 'Parou em', 'Origem']).map(t => el('th', {}, t))));
+  const corpo = $('#linhas');
+  corpo.replaceChildren(el('tr', {}, el('td', { class: 'vazio', colspan: 9 }, 'Carregando...')));
+  const qs = new URLSearchParams({ limit: POR_PAGINA, offset: st.offset, q: st.q });
+  if (leads && st.hubspot) qs.set('hubspot', st.hubspot);
+  try {
+    const { rows, total } = await api((leads ? '/leads?' : '/conversas?status=parcial&') + qs);
+    st.total = total;
+    if (!rows.length) corpo.replaceChildren(el('tr', {}, el('td', { class: 'vazio', colspan: 9 }, leads ? 'Nenhum lead ainda.' : 'Nenhuma conversa parada.')));
+    else corpo.replaceChildren(...rows.map(r => leads
+      ? el('tr', { onclick: () => abrirLead(r.id) }, el('td', {}, data(r.created_at)), el('td', {}, r.nome), el('td', {}, r.email), el('td', {}, r.whatsapp),
+          el('td', {}, r.visto || 'Sem perfil definido'), el('td', {}, r.score ?? ''), el('td', {}, tag(r.classificacao, COR_CLASSE[r.classificacao])),
+          el('td', {}, tag(r.hubspot_status, COR_HUB[r.hubspot_status])), el('td', {}, origem(r.utm)))
+      : el('tr', { onclick: () => abrirConversa(r.id) }, el('td', {}, data(r.updated_at || r.created_at)), el('td', {}, r.nome || '(sem nome ainda)'),
+          el('td', {}, r.etapa || ''), el('td', {}, origem(r.utm)))));
+  } catch (e) {
+    if (e.message !== 'login') corpo.replaceChildren(el('tr', {}, el('td', { class: 'vazio erro', colspan: 9 }, 'Não deu para carregar a lista.')));
+  }
+  const fim = Math.min(st.offset + POR_PAGINA, st.total);
+  $('#contagem').textContent = st.total ? `${st.offset + 1} a ${fim} de ${st.total}` : '';
+  $('#ant').disabled = st.offset === 0;
+  $('#prox').disabled = fim >= st.total;
+}
+
+function lista(obj) {
+  const pares = Object.entries(obj || {}).filter(([, v]) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length));
+  if (!pares.length) return el('p', {}, 'Nada registrado.');
+  return el('dl', {}, pares.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, typeof v === 'object' ? JSON.stringify(v) : String(v))]));
+}
+
+function abrirPainel(...conteudo) {
+  const p = $('#painel');
+  p.replaceChildren(el('div', { class: 'det' }, el('button', { class: 'acao fechar', onclick: fecharPainel }, 'Fechar'), ...conteudo));
+  p.classList.add('aberto');
+}
+function fecharPainel() { $('#painel').classList.remove('aberto'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharPainel(); });
+
+async function abrirLead(id) {
+  abrirPainel(el('p', {}, 'Carregando...'));
+  try {
+    const { lead } = await api('/leads/' + encodeURIComponent(id));
+    const d = lead.diagnosis || {};
+    const notas = Object.entries(d.notas || {}).sort((a, b) => b[1] - a[1]);
+    const digitos = String(lead.whatsapp || '').replace(/\D/g, '');
+    const hub = el('div', { class: 'bloco' }, el('h3', {}, 'HubSpot'),
+      el('p', {}, tag(lead.hubspot_status, COR_HUB[lead.hubspot_status]), lead.hubspot_synced_at ? ` em ${data(lead.hubspot_synced_at)}` : ''),
+      lead.hubspot_error ? el('p', { class: 'erro' }, lead.hubspot_error) : null,
+      lead.hubspot_status === 'enviado' ? null : el('button', { class: 'acao principal', onclick: async ev => {
+        ev.target.disabled = true; ev.target.textContent = 'Enviando...';
+        try { await api(`/leads/${encodeURIComponent(lead.id)}/hubspot`, { method: 'POST' }); await abrirLead(lead.id); carregarLista(); carregarResumo(); }
+        catch { ev.target.disabled = false; ev.target.textContent = 'Falhou. Tentar de novo'; }
+      } }, 'Reenviar ao HubSpot'));
+    abrirPainel(
+      el('div', {}, el('h2', {}, lead.nome), el('p', {}, data(lead.created_at))),
+      el('div', { class: 'acoes' },
+        digitos ? el('a', { class: 'acao whats', href: `https://wa.me/${digitos}`, target: '_blank', rel: 'noopener' }, 'Abrir WhatsApp') : null,
+        el('a', { class: 'acao', href: `mailto:${lead.email}` }, lead.email)),
+      el('div', { class: 'bloco' }, el('h3', {}, 'Resultado'),
+        el('dl', {}, el('dt', {}, 'Visto principal'), el('dd', {}, lead.visto || 'Sem perfil definido'),
+          el('dt', {}, 'Nota'), el('dd', {}, lead.score ?? ''),
+          el('dt', {}, 'Classificação'), el('dd', {}, tag(lead.classificacao, COR_CLASSE[lead.classificacao])),
+          el('dt', {}, 'Parceiro'), el('dd', {}, lead.partner || ''),
+          ...notas.flatMap(([v, n]) => [el('dt', {}, v), el('dd', {}, n < 0 ? 'fora do perfil' : n)]))),
+      hub,
+      el('div', { class: 'bloco' }, el('h3', {}, 'Origem'), lista(lead.utm)),
+      el('div', { class: 'bloco' }, el('h3', {}, 'Respostas'), lista(lead.profile)),
+    );
+  } catch (e) { if (e.message !== 'login') abrirPainel(el('p', { class: 'erro' }, 'Não deu para abrir este lead.')); }
+}
+
+async function abrirConversa(id) {
+  abrirPainel(el('p', {}, 'Carregando...'));
+  try {
+    const { sessao } = await api('/conversas/' + encodeURIComponent(id));
+    abrirPainel(
+      el('div', {}, el('h2', {}, sessao.nome || '(sem nome ainda)'), el('p', {}, `Começou em ${data(sessao.created_at)}. Última resposta em ${data(sessao.updated_at)}.`)),
+      el('div', { class: 'bloco' }, el('h3', {}, 'Onde parou'), el('p', {}, sessao.etapa || 'Não registrado')),
+      el('div', { class: 'bloco' }, el('h3', {}, 'Vistos na conversa'), lista(sessao.answers)),
+      el('div', { class: 'bloco' }, el('h3', {}, 'Origem'), lista(sessao.utm)),
+      el('div', { class: 'bloco' }, el('h3', {}, 'Respostas até aqui'), lista(sessao.profile)),
+    );
+  } catch (e) { if (e.message !== 'login') abrirPainel(el('p', { class: 'erro' }, 'Não deu para abrir esta conversa.')); }
+}
+
+document.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click', () => {
+  st.aba = b.dataset.aba; st.offset = 0;
+  document.querySelectorAll('[data-aba]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  carregarLista();
+}));
+let espera;
+$('#busca').addEventListener('input', e => { clearTimeout(espera); espera = setTimeout(() => { st.q = e.target.value; st.offset = 0; carregarLista(); }, 300); });
+$('#hubspot').addEventListener('change', e => { st.hubspot = e.target.value; st.offset = 0; carregarLista(); });
+$('#ant').addEventListener('click', () => { st.offset = Math.max(0, st.offset - POR_PAGINA); carregarLista(); });
+$('#prox').addEventListener('click', () => { st.offset += POR_PAGINA; carregarLista(); });
+
+carregarResumo();
+carregarLista();
+</script>
+</body>
+</html>
