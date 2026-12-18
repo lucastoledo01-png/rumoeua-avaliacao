@@ -232,6 +232,9 @@ function startChips(root, texts) {
   setInterval(() => { if (!document.hidden) spawn(); }, 1600);
 }
 
+// Só no computador de desenvolvimento: deixa o teste preencher o relatório.
+if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__vf = { report, state, chat, cartaoLiv, destino };
+
 // ── Fim da conversa ─────────────────────────────────────────────
 async function finish(final) {
   const my = runId;
@@ -456,6 +459,7 @@ async function unlockAfterLead(contact, { queued = false } = {}) {
   if (reportItem) reportItem.textContent = 'Relatório completo liberado';
   const dest = destino();
   report.setCta(dest.href, () => track('rumo_cta_click', { origem: 'relatorio', destino: dest.tipo }), dest.label);
+  document.getElementById('report-cta-box')?.setAttribute('data-tipo', dest.tipo);
   report.tabReady();
   // Lead conta só com o servidor aceitando (200). Na fila, conta quando o reenvio der certo.
   if (!queued) track('rumo_lead_submit', { visto: top?.visto ?? null, label: top?.label ?? null, partner: top?.partner ?? null, queued: false });
@@ -478,6 +482,14 @@ function destino() {
   return { tipo: 'instagram', href: CONFIG.cta.instagram, label: MESSAGES.finalOptions.instagram, depois: MESSAGES.afterInstagram };
 }
 
+function cartaoLiv(link) {
+  const visto = state.notas?.top?.visto;
+  return `<img class="tpl__img" src="/assets/liv-time.webp" width="960" height="562" alt="Advogados da LIV Immigration Law" loading="lazy">`
+    + `<strong class="tpl__title">LIV Immigration Law</strong>`
+    + `<span class="tpl__text">Escritório de advocacia licenciado nos EUA, especializado em vistos de trabalho e Green Card${visto ? `. Pode cuidar do seu caso de ${visto}` : ''}.</span>`
+    + `<a class="tpl__btn" href="${link}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${MESSAGES.finalOptions.specialist}</a>`;
+}
+
 function linkWhatsapp() {
   return whatsappLink(CONFIG.cta.whatsapp, textoWhatsapp({ S: S(), top: state.notas.top, diagnostico: state.diag, marca: CONFIG.brand.name }));
 }
@@ -487,7 +499,11 @@ async function finalChoices() {
   const options = [{ value: 'diagnosis', label: MESSAGES.finalOptions.diagnosis }];
   const dest = destino();
   const link = dest.href;
-  if (link) options.push({ value: 'specialist', label: dest.label, href: link });
+  if (dest.tipo === 'liv') {
+    // Igual a um modelo de mensagem do WhatsApp: foto no cabeçalho, texto e o botão embaixo.
+    await chat.say([cartaoLiv(link)], {}, { variant: 'template' });
+    document.querySelector('#chat .bubble--template:last-of-type a')?.addEventListener('click', () => track('rumo_cta_click', { origem: 'chat', destino: 'liv' }));
+  } else if (link) options.push({ value: 'specialist', label: dest.label, href: link });
   while (options.length) {
     const choice = await chat.choose(options, { id: '__final', label: 'Próximo passo' });
     const picked = options.splice(options.findIndex(o => o.value === choice), 1)[0];

@@ -1116,10 +1116,41 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
   main, .flow, .layout { display: block !important; padding: 0 !important; margin: 0 !important; background: none !important; }
   #report { display: grid !important; position: static !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border-radius: 0 !important; max-width: none !important; }
   #report .report-lock__body { filter: none !important; }
-  .report__section, .path-card, .visa-card, .quad { break-inside: avoid; }
+  /* Nada que é um bloco só pode ser cortado entre páginas: gráfico, cartões, quadrantes, medalhas. */
+  .radar-wrap, .path-card, .visa-card, .quad, .field, .badge, .next-level, .plan-b, .report__head { break-inside: avoid; page-break-inside: avoid; }
+  .section-head, .visa-group > :first-child { break-after: avoid; page-break-after: avoid; }
+  /* O gráfico ocupa no máximo meia folha, sempre inteiro. */
+  .radar-wrap { margin: 0 auto !important; max-width: 120mm; }
+  .radar { max-height: 120mm; }
+  /* Cada seção numerada começa numa folha nova quando não cabe inteira no resto da folha. */
+  #sec-badges, #sec-diag { break-before: page; page-break-before: always; }
 }
 
 /* Abertura da conversa no celular (18/12): a área da conversa ocupava só a largura da maior
    mensagem (justify-self: center + width: auto) e crescia a cada balão, puxando o fundo junto.
    Agora ela ocupa a largura toda desde o primeiro quadro. */
 @media (max-width: 959px) { .chat-pane { justify-self: stretch; } }
+
+/* Modelo de mensagem do WhatsApp (LIV): foto no cabeçalho, título, texto e botão-link embaixo */
+.bubble--template { padding: 4px 4px 0; max-width: min(340px, 86%); overflow: hidden; }
+.bubble--template .tpl__img { display: block; width: 100%; height: auto; aspect-ratio: 960 / 562; object-fit: cover; border-radius: 6px; background: #d9d4cc; }
+.bubble--template .tpl__title { display: block; padding: 8px 6px 2px; font-weight: 700; }
+.bubble--template .tpl__text { display: block; padding: 0 6px 6px; }
+.bubble--template .tpl__btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px -4px 0; padding: 11px 8px;
+  border-top: 1px solid rgba(0, 0, 0, .1); color: #027EB5; font-weight: 600; text-decoration: none;
+}
+.bubble--template .tpl__btn:hover { background: rgba(0, 0, 0, .03); }
+
+/* Relatório: cartão da LIV só para quem se qualifica */
+.cta-box__liv { display: none; }
+.cta-box[data-tipo="liv"] { margin-top: var(--s-4); border-radius: 18px; overflow: hidden; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
+.cta-box[data-tipo="liv"] .cta-box__liv { display: block; }
+.cta-box__liv img { display: block; width: 100%; height: auto; aspect-ratio: 960 / 562; object-fit: cover; }
+.cta-box__liv strong { display: block; padding: 14px 16px 2px; font-size: var(--fs-sm); color: #fff; }
+.cta-box__liv p { margin: 0; padding: 0 16px; font-size: var(--fs-xs); line-height: 1.45; color: var(--on-dark-2); }
+.cta-box[data-tipo="liv"] .report-cta { margin: 14px 16px 16px; }
+@media print { .cta-box { display: none !important; } }
+.bubble--template { display: flex; flex-direction: column; }
+.bubble--template .bubble__meta { order: 1; position: static; float: none; align-self: flex-end; margin: -4px 8px 6px 0; }
+.bubble--template .tpl__btn { order: 2; }
