@@ -359,3 +359,5 @@ body[data-view="intro"] .tagline__text { margin: 0 auto; text-align: center; tex
   body[data-view="intro"] .tagline__text { max-width: none; font-size: 44px; line-height: 52px; }
   body[data-view="intro"] .tagline__text .l { display: block; }
 }
+/* Selos presos à largura do cartão (não invadem o texto ao lado) */
+@media (min-width: 960px) { .chips { left: 0; right: 0; } }
