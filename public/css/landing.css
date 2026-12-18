@@ -6,8 +6,8 @@ body[data-view="intro"] {
   --lp-shell: #0A1424;
   --lp-surface: #0F1E33;
   --lp-text: #F9F5F0;
-  --lp-text-2: rgba(249, 245, 240, .64);
-  --lp-text-3: rgba(249, 245, 240, .38);
+  --lp-text-2: rgba(249, 245, 240, .74);
+  --lp-text-3: rgba(249, 245, 240, .48);
   --lp-ring: rgba(255, 255, 255, .10);
   --lp-glass: rgba(255, 255, 255, .04);
   --lp-curve: cubic-bezier(.22, 1, .36, 1);
