@@ -27,6 +27,7 @@
   <link rel="modulepreload" href="/js/validate.js">
   <link rel="modulepreload" href="/js/flow.js">
   <link rel="modulepreload" href="/js/analytics.js">
+  <link rel="modulepreload" href="/js/demo.js">
 </head>
 <body data-view="intro" data-stage="flow" data-pane="chat">
   <a class="skip-link" href="#main">Pular para o conteúdo</a>
@@ -36,6 +37,7 @@
       <a class="brand" href="/" aria-label="VisaFit, início">
         <img class="brand__logo" src="/assets/visafit-logo.webp" alt="VisaFit" width="132" height="32">
       </a>
+      <button class="topbar__start" type="button" data-action="start" data-intro-only>Fazer a avaliação</button>
 
       <!-- Cabeçalho da conversa (só durante a avaliação) -->
       <div class="chathead" data-flow-only>
@@ -60,85 +62,43 @@
   </header>
 
   <main id="main">
-    <!-- Landing (identidade VisaFit; a conversa continua no formato WhatsApp) -->
+    <!-- Landing VisaFit: o relatório de exemplo, completo, é a página. A conversa segue no formato WhatsApp. -->
     <section class="landing" aria-labelledby="landing-title">
       <div class="landing__copy">
-        <p class="vf-pill"><span class="vf-pill__dot" aria-hidden="true"></span>Avaliação gratuita de 7 vistos americanos</p>
-        <h1 id="landing-title" class="landing__title">Seu sonho americano começa pelo visto certo</h1>
-        <p class="landing__lede">Responda pelo chat, como numa conversa de WhatsApp. Em 5 minutos o VisaFit cruza o seu perfil com os critérios de cada visto e mostra qual encaixa melhor com você.</p>
-        <div class="landing__cta">
-          <button class="vf-cta" type="button" data-action="start"><span>Quero meu diagnóstico grátis</span></button>
-          <p class="landing__guide">
-            <img src="/assets/lucas-2.jpg" alt="" width="40" height="40">
-            <span>Quem conduz a conversa é o <strong>Lucas</strong>, do RumoEUA.</span>
-          </p>
-        </div>
-        <ul class="landing__facts">
-          <li>Pronto em 5 minutos</li>
-          <li>Sem documentos</li>
-          <li>Sem cadastro para começar</li>
-        </ul>
+        <h1 id="landing-title" class="landing__title">Este é o relatório que você recebe em 5 minutos.</h1>
+        <p class="landing__lede">Você responde algumas perguntas pelo chat e o VisaFit calcula a sua nota em 7 vistos americanos: qual combina mais com você, o que já conta a seu favor e o que falta para chegar lá.</p>
+        <p class="landing__lede landing__lede--small">Ao lado está o relatório completo da Ana, uma pessoa fictícia. As notas saem do mesmo cálculo que vai avaliar o seu perfil.</p>
+        <button class="vf-cta" type="button" data-action="start">Quero o meu relatório</button>
+        <p class="landing__guide">
+          <img src="/assets/lucas-2.jpg" alt="" width="36" height="36">
+          <span>Grátis, sem documentos e sem cadastro para começar. Quem conduz a conversa é o Lucas, do RumoEUA.</span>
+        </p>
       </div>
 
-      <figure class="landing__demo" aria-label="Exemplo do relatório que você recebe no fim da conversa">
-        <a class="rdemo-link" href="#main" data-action="start" aria-label="Quero meu diagnóstico grátis">
-        <div class="rdemo">
-          <div class="rdemo__head">
-            <img src="/assets/visafit-logo.webp" alt="VisaFit" width="112" height="27">
-            <span>Relatório de probabilidade</span>
-          </div>
-          <p class="rdemo__title">Ana, engenheira com mestrado</p>
-
-          <div class="rdemo__path">
-            <span>Seu caminho</span>
-            <strong>EB-2 NIW</strong>
-            <em>Profissional de Interesse Nacional</em>
-            <b class="rdemo__seal">Perfil Forte</b>
-          </div>
-
-          <ul class="rdemo__bars">
-            <li data-seal="Perfil Forte"><span>EB-2 NIW</span><i style="--w: 89%"></i><b>89</b></li>
-            <li data-seal="Perfil Moderado"><span>O-1</span><i style="--w: 45%"></i><b>45</b></li>
-            <li data-seal="Perfil Moderado"><span>EB-1A</span><i style="--w: 42%"></i><b>42</b></li>
-            <li data-seal="Perfil Incompatível"><span>E-2</span><i style="--w: 0%"></i><b>0</b></li>
-          </ul>
-
-          <div class="rdemo__foot">
-            <span class="rdemo__badges" aria-hidden="true"><span>📜</span><span>📰</span><span>💡</span><span>✉️</span><span>🪪</span></span>
-            <span>10 conquistas</span>
-          </div>
-        </div>
-        </a>
-        <figcaption class="landing__caption">Exemplo fictício do relatório que você recebe</figcaption>
+      <figure class="landing__demo">
+        <div id="demo-report" class="vf-report" aria-label="Relatório de exemplo da Ana, pessoa fictícia"></div>
+        <figcaption class="landing__caption">Exemplo com respostas fictícias. O seu relatório sai com as suas respostas.</figcaption>
       </figure>
     </section>
 
     <section class="landing-info" aria-labelledby="visas-title">
       <div class="landing-info__inner">
         <h2 id="visas-title">Os 7 vistos que o VisaFit avalia</h2>
-        <p class="landing-info__lede">Três levam ao green card. Os outros quatro são vistos de trabalho, talento e negócios.</p>
         <dl class="visa-list">
-          <div class="visa-list__item visa-list__item--hero"><dt>EB-2 NIW</dt><dd>Green card para profissionais com pós-graduação ou experiência de destaque, cujo trabalho tem interesse nacional para os EUA. Dispensa oferta de emprego.</dd><span class="visa-list__tag">Green card</span></div>
-          <div class="visa-list__item"><dt>EB-1A</dt><dd>Green card para quem comprova habilidade extraordinária na própria área.</dd><span class="visa-list__tag">Green card</span></div>
-          <div class="visa-list__item"><dt>Green card por família</dt><dd>Para parentes próximos de cidadãos americanos ou residentes permanentes.</dd><span class="visa-list__tag">Green card</span></div>
-          <div class="visa-list__item"><dt>O-1</dt><dd>Visto de trabalho para profissionais com reconhecimento de destaque.</dd></div>
-          <div class="visa-list__item"><dt>L-1</dt><dd>Transferência de executivos, gerentes ou especialistas de uma empresa de fora para os EUA.</dd></div>
-          <div class="visa-list__item"><dt>E-2</dt><dd>Visto de investidor para cidadãos de países com tratado que investem num negócio americano.</dd></div>
-          <div class="visa-list__item"><dt>H-1B</dt><dd>Visto de trabalho com oferta de empresa americana, para cargos que exigem graduação.</dd></div>
+          <div><dt>EB-2 NIW</dt><dd>Green card para profissionais com pós-graduação ou experiência de destaque, cujo trabalho tem interesse nacional para os EUA.</dd></div>
+          <div><dt>EB-1A</dt><dd>Green card para quem comprova habilidade extraordinária na própria área.</dd></div>
+          <div><dt>Green card por família</dt><dd>Para parentes próximos de cidadãos americanos ou residentes permanentes.</dd></div>
+          <div><dt>O-1</dt><dd>Visto de trabalho para profissionais com reconhecimento de destaque.</dd></div>
+          <div><dt>L-1</dt><dd>Transferência de executivos, gerentes ou especialistas de uma empresa de fora para os EUA.</dd></div>
+          <div><dt>E-2</dt><dd>Visto de investidor para cidadãos de países com tratado que investem num negócio americano.</dd></div>
+          <div><dt>H-1B</dt><dd>Visto de trabalho com oferta de empresa americana, para cargos que exigem graduação.</dd></div>
         </dl>
 
-        <h2>Como funciona</h2>
-        <ol class="steps">
-          <li><span><strong>Você responde pelo chat.</strong> Quase tudo é tocar numa opção, e você não precisa de nenhum documento.</span></li>
-          <li><span><strong>Seu perfil ganha nota em 7 vistos.</strong> O relatório se monta a cada resposta e é liberado no fim da conversa.</span></li>
-          <li><span><strong>Você recebe o diagnóstico completo.</strong> O visto mais forte para o seu perfil, o que já conta a seu favor e o que reforçar para chegar lá.</span></li>
-        </ol>
-
         <div class="landing-close">
-          <p class="landing-info__close">O primeiro passo para morar nos Estados Unidos leva 5 minutos.</p>
-          <button class="vf-cta" type="button" data-action="start"><span>Quero meu diagnóstico grátis</span></button>
-          <p class="landing__fine">Triagem inicial e educativa. Não substitui a análise de um advogado de imigração.</p>
+          <p class="landing-info__close">O seu relatório leva 5 minutos.</p>
+          <button class="vf-cta" type="button" data-action="start">Quero o meu relatório</button>
         </div>
+        <p class="landing__fine">Triagem inicial e educativa. Não substitui a análise de um advogado de imigração.</p>
       </div>
     </section>
 

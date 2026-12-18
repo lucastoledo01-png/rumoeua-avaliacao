@@ -11,6 +11,7 @@ import { canEdit, afterMessages, shouldFailOpen, milestoneBump } from './flow.js
 import { formatWhatsapp } from './validate.js';
 import { track } from './analytics.js';
 import { buildWhatsappText, whatsappLink } from './whatsapp.js';
+import { renderDemo } from './demo.js';
 
 const $ = sel => document.querySelector(sel);
 const body = document.body;
@@ -429,6 +430,8 @@ async function start() {
 }
 
 function initStatic() {
+  const demo = document.getElementById('demo-report');
+  if (demo) renderDemo(demo);
   document.querySelectorAll('[data-guide-name]').forEach(n => { n.textContent = CONFIG.guide.name; });
   document.querySelectorAll('[data-guide-role]').forEach(n => { n.textContent = CONFIG.guide.role; });
   document.querySelectorAll('[data-guide-photo], #guide-avatar').forEach(img => { img.src = CONFIG.guide.photo; });
