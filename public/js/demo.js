@@ -152,3 +152,72 @@ export function renderScoreBars(root) {
   }).join('');
   root.setAttribute('aria-label', 'Notas da Ana: ' + res.visas.map(v => `${v.visto} ${v.applicable && v.score > 0 ? v.score : 'sem nota'}`).join(', '));
 }
+
+// Animação do cartão do topo: o gráfico "procura" o caminho, puxando para Family,
+// depois H-1B, e assenta no resultado real da Ana (EB-2 NIW). Só transform de pontos SVG,
+// um requestAnimationFrame por transição; pausa fora da tela e respeita movimento reduzido.
+export function animateHeroCard(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const area = root.querySelector('.radar .area');
+  const dots = [...root.querySelectorAll('.radar .pt')];
+  const strong = root.querySelector('.hero-card__path strong');
+  const em = root.querySelector('.hero-card__path em');
+  const seal = root.querySelector('.hero-card__path b');
+  if (!area || dots.length !== 7) return;
+  const res = computeResults(DEMO_ANSWERS);
+  const real = res.visas.map(v => v.score);
+  const idx = name => res.visas.findIndex(v => v.visto === name);
+  const pull = (name, peak) => real.map((s, i) => (i === idx(name) ? peak : Math.round(s * 0.45)));
+  const CX = 250, CY = 236, R = 150, N = 7;
+  const pts = scores => scores.map((s, i) => {
+    const a = ((-90 + (i * 360) / N) * Math.PI) / 180;
+    return [CX + R * (s / 100) * Math.cos(a), CY + R * (s / 100) * Math.sin(a)];
+  });
+  const states = [
+    { scores: pull('Family Based', 72), visto: 'Family', title: 'analisando…' },
+    { scores: pull('H-1B', 78), visto: 'H-1B', title: 'analisando…' },
+    { scores: real, visto: res.top.visto, title: res.top.title, final: true },
+  ];
+  const finalText = { strong: strong.textContent, em: em.textContent };
+  let cur = pts(real), visible = true, timer = 0, step = 0;
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(root);
+
+  const draw = p => {
+    area.setAttribute('points', p.map(q => q.map(n => n.toFixed(1)).join(',')).join(' '));
+    dots.forEach((d, i) => { d.setAttribute('cx', p[i][0].toFixed(1)); d.setAttribute('cy', p[i][1].toFixed(1)); });
+  };
+  const tween = (to, ms) => new Promise(done => {
+    const from = cur, t0 = performance.now();
+    const ease = t => 1 - Math.pow(1 - t, 3);
+    const frame = now => {
+      const t = Math.min(1, (now - t0) / ms), k = ease(t);
+      cur = from.map((q, i) => [q[0] + (to[i][0] - q[0]) * k, q[1] + (to[i][1] - q[1]) * k]);
+      draw(cur);
+      t < 1 ? requestAnimationFrame(frame) : done();
+    };
+    requestAnimationFrame(frame);
+  });
+  const run = async () => {
+    if (!visible || document.hidden) { timer = setTimeout(run, 1000); return; }
+    const s = states[step % states.length];
+    strong.textContent = s.final ? finalText.strong : s.visto;
+    em.textContent = s.final ? finalText.em : s.title;
+    seal.style.opacity = s.final ? '1' : '0';
+    await tween(pts(s.scores), 900);
+    step++;
+    timer = setTimeout(run, s.final ? 4200 : 1100);
+  };
+  seal.style.transition = 'opacity 300ms cubic-bezier(.22,1,.36,1)';
+  timer = setTimeout(run, 1600);
+}
+
+// Selos que sobem e somem ao lado do cartão: pontos e conquistas da Ana, em ciclo.
+export function heroChipTexts() {
+  const res = computeResults(DEMO_ANSWERS);
+  const got = unlockedBadges(DEMO_ANSWERS, res);
+  const badges = BADGES.filter(b => got.includes(b.id)).map(b => `${b.icon} ${b.name}`);
+  const pts = res.visas.filter(v => v.applicable && v.score > 0).slice(0, 3).map(v => `<b>+${v.score}</b> pontos no ${SHORT[v.visto] ?? v.visto}`);
+  const out = [];
+  for (let i = 0; i < Math.max(badges.length, pts.length); i++) { if (pts[i]) out.push(pts[i]); if (badges[i]) out.push(e(badges[i])); }
+  return out;
+}

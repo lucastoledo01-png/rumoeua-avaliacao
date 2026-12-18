@@ -38,6 +38,7 @@ export function createApp({ saveLead = defaultSaveLead } = {}) {
 
   // A ferramenta tem tela própria: /avaliacao serve a mesma página, que abre direto na conversa.
   app.get('/avaliacao', (req, res) => res.sendFile(join(PUBLIC_DIR, 'index.html')));
+  app.get('/privacidade', (req, res) => res.sendFile(join(PUBLIC_DIR, 'privacidade.html')));
 
   // JSON quebrado ou body grande demais: responde em JSON, sem stack trace.
   app.use((err, req, res, next) => {

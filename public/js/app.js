@@ -12,7 +12,7 @@ import { formatWhatsapp } from './validate.js';
 import { captureUtms } from './utm.js';
 import { track } from './analytics.js';
 import { buildWhatsappText, whatsappLink } from './whatsapp.js';
-import { renderDemo, renderHeroCard, renderScoreBars } from './demo.js';
+import { renderDemo, renderHeroCard, renderScoreBars, animateHeroCard, heroChipTexts } from './demo.js';
 import { initLandingMotion } from './landing-motion.js';
 
 const $ = sel => document.querySelector(sel);
@@ -176,6 +176,24 @@ async function sayDynamic() {
   await once('halfway', answered >= Math.ceil(visible.length / 2) && answered < visible.length);
   const strong = state.results.visas.find(v => v.applicable && v.score >= 70);
   await once('strongVisa', Boolean(strong));
+}
+
+// Selos ao lado do cartão: um nasce embaixo, sobe e some; o próximo entra em seguida.
+function startChips(root, texts) {
+  if (!texts.length) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i = 0;
+  const spawn = () => {
+    const chip = document.createElement('span');
+    chip.className = 'glass glass--chip';
+    chip.innerHTML = texts[i++ % texts.length];
+    chip.style.setProperty('--x', `${(i % 2 ? -1 : 1) * 12}px`);
+    root.append(chip);
+    chip.addEventListener('animationend', () => chip.remove(), { once: true });
+  };
+  if (reduced) { root.innerHTML = `<span class="glass glass--chip is-still">${texts[0]}</span>`; return; }
+  spawn();
+  setInterval(() => { if (!document.hidden) spawn(); }, 1600);
 }
 
 // ── Laço principal ──────────────────────────────────────────────
@@ -451,7 +469,9 @@ function initStatic() {
   const demo = document.getElementById('demo-report');
   if (demo) renderDemo(demo);
   const hero = document.getElementById('hero-card');
-  if (hero) renderHeroCard(hero);
+  if (hero) { renderHeroCard(hero); animateHeroCard(hero); }
+  const chips = document.querySelector('[data-hero-chips]');
+  if (chips) startChips(chips, heroChipTexts());
   const bars = document.querySelector('[data-score-bars]');
   if (bars) renderScoreBars(bars);
   initLandingMotion();
