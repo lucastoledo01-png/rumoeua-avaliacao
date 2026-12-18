@@ -34,7 +34,14 @@ test('tratamento: quem tem o mesmo nome do guia vira xará', () => {
 
 test('tratamento: os demais nomes continuam pelo primeiro nome', () => {
   assert.equal(tratamento('Ana Maria', 'Lucas'), 'Ana');
-  assert.equal(tratamento('Lukas', 'Lucas'), 'Lukas');
+  assert.equal(tratamento('Lucio', 'Lucas'), 'Lucio');
   assert.equal(tratamento('Luca', 'Lucas'), 'Luca');
   assert.equal(tratamento('', 'Lucas'), '');
+});
+
+test('xará para variações do nome do guia (Lucas)', () => {
+  for (const n of ['Lucas Toledo', 'lukas silva', 'Lucasss Souza', 'Lucass Lima', 'Luca Rossi', 'Lucca Melo', 'LUCCAS Dias', 'Lúcas Pires'])
+    assert.equal(tratamento(n, 'Lucas'), 'xará', n);
+  for (const n of ['Lucia Alves', 'Luciana Reis', 'Lucio Neto', 'Ana Lucas', 'Luiz Souza'])
+    assert.notEqual(tratamento(n, 'Lucas'), 'xará', n);
 });

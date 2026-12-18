@@ -18,10 +18,15 @@ export function firstName(nome) {
 
 const semAcento = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-// Como o guia chama a pessoa: "xará" se o primeiro nome for igual ao dele, senão o primeiro nome.
+// Forma "sonora" do nome para achar xará: sem acento, k vira c, letras repetidas viram uma
+// e o s final cai. Lucas, Lukas, Lucasss, Lucass, Luca, Lucca e Luccas viram todos "luca".
+const somDoNome = s => semAcento(s).replace(/k/g, 'c').replace(/(.)\1+/g, '$1').replace(/s$/, '');
+
+// Como o guia chama a pessoa: "xará" se o primeiro nome soa igual ao dele, senão o primeiro nome.
 export function tratamento(nome, guia) {
   const primeiro = firstName(nome);
-  return primeiro && semAcento(primeiro) === semAcento(firstName(guia)) ? 'xará' : primeiro;
+  const guiaNome = firstName(guia);
+  return primeiro && guiaNome && somDoNome(primeiro) === somDoNome(guiaNome) ? 'xará' : primeiro;
 }
 
 // Troca {chave} pelo valor escapado. Placeholders sem valor ficam como estão.

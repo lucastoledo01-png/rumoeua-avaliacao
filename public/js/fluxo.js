@@ -13,7 +13,8 @@
 // - Cada etapa devolve o id da próxima (em vez de chamar go()). `{ silencioso: id }`
 //   é o goSilent do VisaMatch: segue sem gravar histórico.
 import { calcScore } from './scoring.js';
-import { escapeHtml } from './text.js';
+import { escapeHtml, tratamento } from './text.js';
+import { CONFIG } from './config.js';
 import {
   PAISES_TRATADO_TXT, GRAU_FORMACAO_OPCOES, AREA_FORMACAO_OPCOES, EMP_CONTA_PROPRIA,
   OPCOES_FUNDOS, OPCOES_POSICAO, OPCOES_FUNCIONARIOS, OPCOES_FATURAMENTO, OPCOES_INVESTIMENTO,
@@ -238,7 +239,7 @@ export function criarFluxo({ io, agora = () => new Date(), utms = () => ({}) } =
     async path_select() {
       setSideStep(1); setProgress(12);
       await pensar(700);
-      await dizer(`Prazer, ${nome()}! Me conta: por qual caminho você acha que pode chegar ao visto americano?`);
+      await dizer(`Prazer, ${esc(tratamento(S.nome, CONFIG.guide.name))}! Me conta: por qual caminho você acha que pode chegar ao visto americano?`);
       await pausa(200);
       const val = await opcoes([
         'Através do meu perfil profissional',
