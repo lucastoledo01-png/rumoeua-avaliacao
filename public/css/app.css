@@ -327,7 +327,7 @@ body[data-view="flow"] [data-intro-only] { display: none; }
 /* Opções como botões de resposta, logo abaixo da pergunta */
 .answer { width: 100%; max-width: 520px; margin-top: 2px; }
 .options { display: grid; gap: 4px; }
-.options--grid { grid-template-columns: 1fr 1fr; }
+.options--grid { grid-template-columns: 1fr; }
 .option {
   position: relative; width: 100%; min-height: 46px; padding: 11px 14px;
   display: flex; align-items: center; gap: 10px; text-align: left;
@@ -777,8 +777,9 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
   body[data-view="flow"] .topbar__inner,
   .flow { max-width: 760px; margin-left: auto; margin-right: auto; }
   .chat-pane { margin: 0; }
-  .options--grid { grid-template-columns: 1fr 1fr; }
   .badge-grid { grid-template-columns: repeat(4, 1fr); }
+  /* Avisos de conquista dentro da coluna da conversa, não de ponta a ponta */
+  .toasts { left: 50%; right: auto; width: min(380px, calc(100vw - 32px)); transform: translateX(-50%); }
 }
 
 /* Lista de conversas: escondida fora do computador */
@@ -836,6 +837,10 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
   .msg--user { padding-left: 25%; }
   body[data-view="flow"][data-pane="report"] .flow { background: var(--paper); padding: 0 24px; }
   body[data-view="flow"] .report { max-width: 760px; margin-left: auto; margin-right: auto; }
+  /* Conquistas: centradas na área da conversa, ao lado da lista */
+  .toasts { left: calc(var(--wa-side) + (100vw - var(--wa-side)) / 2); }
+  /* No relatório, a seta do cabeçalho volta para a conversa */
+  body[data-view="flow"][data-pane="report"] .chathead__back { display: inline-flex; color: var(--ink-2); }
 }
 
 @media (max-width: 420px) {

@@ -79,7 +79,14 @@ function updateProgress() {
   report.setLockProgress(visible.length ? answered / visible.length : 0);
 }
 
-function setPane(pane) {
+// O relatório vira uma entrada no histórico: o Voltar do navegador (ou do celular)
+// devolve à conversa em vez de sair da avaliação e perder as respostas.
+function setPane(pane, { fromHistory = false } = {}) {
+  if (!fromHistory && body.dataset.view === 'flow') {
+    const inReport = history.state?.pane === 'report';
+    if (pane === 'report' && !inReport) history.pushState({ view: 'flow', pane: 'report' }, '', location.href);
+    if (pane === 'chat' && inReport) { history.back(); return; }
+  }
   body.dataset.pane = pane;
   if (pane === 'report') {
     state.reportSeen = true;
@@ -478,7 +485,10 @@ function initStatic() {
   }
   // Voltar do navegador na conversa: recarrega a landing limpa.
   window.addEventListener('popstate', () => {
-    if (location.pathname !== FLOW_PATH && body.dataset.view === 'flow') location.reload();
+    if (body.dataset.view !== 'flow') return;
+    if (location.pathname !== FLOW_PATH) { location.reload(); return; }
+    const pane = history.state?.pane === 'report' ? 'report' : 'chat';
+    if (body.dataset.pane !== pane) setPane(pane, { fromHistory: true });
   });
   // Link direto para /avaliacao abre a conversa sem passar pela landing.
   if (location.pathname === FLOW_PATH) { started = true; start(); }

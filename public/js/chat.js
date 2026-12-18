@@ -164,9 +164,10 @@ export function createChat({ root, avatar, guideName = 'Lucas', vars = () => ({}
     });
   }
 
+  // Sem número na tela (igual ao WhatsApp, em todas as perguntas). As teclas 1 a 9
+  // continuam escolhendo a opção no computador.
   function optionButton(o, i, multi) {
     const btn = el('button', `option${multi ? ' option--multi' : ''}`,
-      `<span class="option__key" aria-hidden="true">${i < 9 ? i + 1 : ''}</span>` +
       `<span class="option__label">${escapeHtml(o.label)}</span>` +
       (multi ? '<span class="option__check" aria-hidden="true">✓</span>' : ''));
     btn.type = 'button';
