@@ -23,6 +23,7 @@ export async function rodarRoteiro(roteiro, { agora = AGORA_PADRAO, utms = {} } 
   const ecos = [];
   let fluxo;
   let fim;
+  let final = null; // o que o motor entrega ao chat no fim (montarResultado)
   let erro = null;
   const terminou = new Promise(r => { fim = r; });
 
@@ -48,7 +49,7 @@ export async function rodarRoteiro(roteiro, { agora = AGORA_PADRAO, utms = {} } 
         default: return String(r).trim();
       }
     },
-    fim: async () => { fim(); },
+    fim: async (_S, f) => { final = f; fim(); },
     erro: e => { erro = e; fim(); },
   };
   fluxo = criarFluxo({ io, agora: () => new Date(agora), utms: () => utms });
@@ -59,7 +60,7 @@ export async function rodarRoteiro(roteiro, { agora = AGORA_PADRAO, utms = {} } 
   if (erro) throw erro;
   if (fila.length) throw new Error(`sobraram ${fila.length} respostas no roteiro (fim em ${fluxo.S.step}): ${JSON.stringify(fila)}`);
   const S = fluxo.S;
-  const r = montarResultado(S);
+  const r = final ?? montarResultado(S);
   return {
     profile: JSON.parse(JSON.stringify(S.profile)),
     vistos: [...S.vistos],
@@ -71,6 +72,7 @@ export async function rodarRoteiro(roteiro, { agora = AGORA_PADRAO, utms = {} } 
     trilha,
     falas,
     ecos,
+    final: r,
     fluxo,
   };
 }
