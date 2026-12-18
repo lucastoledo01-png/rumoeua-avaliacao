@@ -968,3 +968,23 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 .vf-dark .badge.is-unlocked { background: var(--navy-700); border-color: color-mix(in oklch, var(--vf-red) 60%, var(--navy-line)); }
 .vf-dark .badge.is-unlocked .badge__name { color: #fff; }
 .vf-dark .badge__tip { background: var(--vf-paper); color: var(--vf-navy); }
+
+/* ── Identidade VisaFit nos avisos da conversa (18/12) ── */
+/* "+N pontos": pílula vermelha do VisaFit, presa ao balão da resposta */
+.msg--user .chips { position: static; height: auto; margin-top: 4px; }
+.delta-chip { background: var(--vf-red); color: #fff; padding: 4px 10px; box-shadow: 0 6px 16px -8px rgba(165, 51, 56, .7); }
+/* Aviso de conquista: cartão azul-marinho com desfoque e destaque vermelho */
+.toast {
+  background: rgba(21, 41, 64, .92); color: var(--vf-paper);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, .12); border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 18px 40px -18px rgba(5, 10, 18, .8);
+}
+.toast__icon {
+  flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px;
+  background: rgba(165, 51, 56, .18); box-shadow: inset 0 0 0 1px rgba(227, 126, 130, .35);
+}
+.toast__kicker { color: var(--vf-red-soft); font-weight: 700; }
+.toast__name { color: #fff; }
+.toast__blurb { color: rgba(249, 245, 240, .72); }
+@media all { .toast__icon { width: 34px; height: 34px; font-size: 18px; } }

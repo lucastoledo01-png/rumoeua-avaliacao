@@ -273,18 +273,18 @@ body[data-view="intro"] .lp-nav a[href^="#"] { scroll-margin-top: 96px; }
 #como-funciona, #vistos, #perguntas { scroll-margin-top: 88px; }
 
 /* Selos: nascem embaixo, sobem e somem */
-.chips { position: absolute; left: 0; right: 0; bottom: 18%; height: 0; pointer-events: none; }
-.chips .glass--chip {
+.landing__demo .chips { position: absolute; left: 0; right: 0; bottom: 18%; height: 0; pointer-events: none; }
+.landing__demo .chips .glass--chip {
   position: absolute; left: 50%; top: 0; animation: chip-rise 3.2s cubic-bezier(.22, 1, .36, 1) forwards;
 }
-.chips .glass--chip.is-still { animation: none; transform: translateX(-50%); }
+.landing__demo .chips .glass--chip.is-still { animation: none; transform: translateX(-50%); }
 @keyframes chip-rise {
   0% { opacity: 0; transform: translate(calc(-50% + var(--x, 0px)), 24px) scale(.96); }
   15% { opacity: 1; transform: translate(calc(-50% + var(--x, 0px)), 0) scale(1); }
   70% { opacity: 1; }
   100% { opacity: 0; transform: translate(calc(-50% + var(--x, 0px)), -150px) scale(1); }
 }
-@media (min-width: 960px) { .chips { left: -56px; right: auto; width: 0; } .chips .glass--chip { left: 0; } }
+@media (min-width: 960px) { .landing__demo .chips { left: -56px; right: auto; width: 0; } .landing__demo .chips .glass--chip { left: 0; } }
 @media (min-width: 960px) {
   @keyframes chip-rise {
     0% { opacity: 0; transform: translate(var(--x, 0px), 24px) scale(.96); }
@@ -312,8 +312,8 @@ body[data-view="intro"] .landing__demo { width: 100%; max-width: 440px; }
   color: var(--vf-red-soft); background: none; box-shadow: none; padding: 0; gap: 8px; align-items: center;
 }
 /* Selos: cada um nasce num ponto diferente e sobe torto */
-.chips { left: 0; right: 0; width: auto; bottom: 22%; }
-.chips .glass--chip { left: var(--left, 50%); }
+.landing__demo .chips { left: 0; right: 0; width: auto; bottom: 22%; }
+.landing__demo .chips .glass--chip { left: var(--left, 50%); }
 @keyframes chip-rise {
   0% { opacity: 0; transform: translate(-50%, 24px) rotate(var(--rot, 0deg)) scale(.94); }
   15% { opacity: 1; transform: translate(calc(-50% + var(--x, 0px) * .3), 0) rotate(var(--rot, 0deg)) scale(1); }
@@ -321,7 +321,7 @@ body[data-view="intro"] .landing__demo { width: 100%; max-width: 440px; }
   100% { opacity: 0; transform: translate(calc(-50% + var(--x, 0px)), var(--rise, -160px)) rotate(calc(var(--rot, 0deg) * -1)) scale(1); }
 }
 @media (min-width: 960px) {
-  .chips { left: -120px; right: -120px; }
+  .landing__demo .chips { left: -120px; right: -120px; }
   @keyframes chip-rise {
     0% { opacity: 0; transform: translate(-50%, 24px) rotate(var(--rot, 0deg)) scale(.94); }
     15% { opacity: 1; transform: translate(calc(-50% + var(--x, 0px) * .3), 0) rotate(var(--rot, 0deg)) scale(1); }
@@ -331,7 +331,7 @@ body[data-view="intro"] .landing__demo { width: 100%; max-width: 440px; }
 }
 body[data-view="intro"] .landing__copy { max-width: 1040px; }
 body[data-view="intro"] .landing__title { max-width: none; text-wrap: balance; }
-.chips .glass--chip { white-space: nowrap; }
+.landing__demo .chips .glass--chip { white-space: nowrap; }
 
 /* ── Ajustes de 18/12 (3) ── */
 /* Desktop volta às duas colunas; o topo centralizado fica só no celular */
@@ -360,4 +360,4 @@ body[data-view="intro"] .tagline__text { margin: 0 auto; text-align: center; tex
   body[data-view="intro"] .tagline__text .l { display: block; }
 }
 /* Selos presos à largura do cartão (não invadem o texto ao lado) */
-@media (min-width: 960px) { .chips { left: 0; right: 0; } }
+@media (min-width: 960px) { .landing__demo .chips { left: 0; right: 0; } }
