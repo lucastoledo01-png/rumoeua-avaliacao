@@ -155,7 +155,7 @@ body[data-view="flow"] [data-intro-only] { display: none; }
   max-width: 680px; margin: 0 auto; text-wrap: balance;
   font-family: var(--font-display); font-weight: 600; font-size: 36px; line-height: 40px; letter-spacing: -.02em; color: var(--vf-navy);
 }
-.tagline__text .w { opacity: .28; transition: opacity 500ms cubic-bezier(.22, 1, .36, 1); }
+.tagline__text .w { opacity: .4; transition: opacity 500ms cubic-bezier(.22, 1, .36, 1); }
 .tagline__text .w.is-on { opacity: 1; }
 @media (min-width: 960px) { .tagline__text { font-size: 48px; line-height: 48px; } }
 
@@ -171,8 +171,9 @@ body[data-view="flow"] [data-intro-only] { display: none; }
 @media (min-width: 960px) { .steps__list { grid-template-columns: repeat(3, 1fr); } .steps__inner { padding: 80px 24px; } }
 
 /* Revelação ao rolar: sobe 32px e aparece, uma vez só */
-.reveal { opacity: 0; transform: translateY(32px); transition: opacity 700ms cubic-bezier(.22, 1, .36, 1), transform 700ms cubic-bezier(.22, 1, .36, 1); }
-.reveal.is-in { opacity: 1; transform: none; }
+/* Nada fica invisível esperando a rolagem (18/12): só um deslize curto, o conteúdo já está lá. */
+.reveal { transform: translateY(14px); transition: transform 600ms cubic-bezier(.22, 1, .36, 1); }
+.reveal.is-in { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
   .tagline__text .w { opacity: 1; transition: none; }

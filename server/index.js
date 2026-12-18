@@ -1,6 +1,7 @@
 // Express: serve public/, recebe a conversa (POST /api/session, parcial) e o lead
 // (POST /api/lead, concluído) e responde GET /health.
 import express from 'express';
+import compression from 'compression';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -72,6 +73,9 @@ export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultS
 
   // Painel de administração (login com PAINEL_SENHA).
   app.use('/painel', createPainel({ store, syncHubspot, hubspotToken, senha: painelSenha }));
+
+  // gzip em HTML, CSS, JS e JSON: o JS da página cai de ~240 KB para ~60 KB no celular.
+  app.use(compression());
 
   // Imagens mudam pouco: 1 dia de cache. JS/CSS/HTML seguem revalidando (ETag) para
   // cada publicação aparecer na hora.

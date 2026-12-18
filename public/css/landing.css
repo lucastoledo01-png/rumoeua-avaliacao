@@ -444,3 +444,14 @@ html[data-variant="b"] .lp__fx > .lp__stripes { display: block; }
    para não competir com o "Análise de perfil em 5 minutos" da coluna ao lado */
 .hero-card__tag { color: var(--on-dark-3); }
 .hero-card__tag span { background: var(--on-dark-3); opacity: .7; }
+
+/* Celular (18/12): o Lucas fica centralizado, com o mesmo respiro do texto ao botão (32px),
+   e o cartão do diagnóstico sobe para já aparecer na primeira tela. */
+@media (max-width: 959px) {
+  body[data-view="intro"] .landing { gap: 36px; padding-bottom: 48px; }
+  body[data-view="intro"] .landing__actions { gap: 32px; }
+  body[data-view="intro"] .landing__guide { flex-direction: column; align-items: center; text-align: center; gap: 10px; max-width: 300px; margin-inline: auto; }
+  body[data-view="intro"] .landing__guide img { margin: 0; }
+}
+/* O cartão reserva a altura dele antes do script, para nunca aparecer como uma pílula vazia */
+.hero-card:empty { min-height: 560px; }
