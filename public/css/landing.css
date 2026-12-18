@@ -475,3 +475,11 @@ html[data-variant="b"] .lp__fx > .lp__stripes { display: block; }
   .lp__fx::after { display: none; }
   .glass--chip { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(15, 30, 51, .85); }
 }
+
+/* Rodapé no celular (18/12): um link por linha, tudo centralizado e dentro da tela */
+@media (max-width: 959px) {
+  .lp-foot__bar { display: grid; justify-items: center; text-align: center; gap: 24px; }
+  .lp-foot__bar > p { max-width: 340px; margin: 0; }
+  .lp-foot__links { flex-direction: column; align-items: center; gap: 14px; }
+  .lp-foot__links a { padding: 2px 0; }
+}
