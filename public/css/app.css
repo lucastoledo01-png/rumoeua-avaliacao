@@ -193,7 +193,14 @@ body[data-view="flow"] [data-intro-only] { display: none; }
 .showcase__list li { display: grid; gap: 2px; padding-left: 16px; border-left: 2px solid var(--vf-red); }
 .showcase__list strong { font-family: var(--font-display); font-weight: 800; font-size: 1.0625rem; color: var(--vf-navy); }
 .showcase__list span { font-size: 15px; line-height: 1.5; color: var(--vf-ink-2); }
-.showcase__aside .vf-cta { margin-top: 26px; }
+.showcase__gets .vf-cta { margin-top: 26px; }
+.showcase__lede { margin-top: 18px; max-width: 34em; font-size: 1.0625rem; line-height: 1.65; color: var(--vf-ink-2); }
+.showcase__sub { font-family: var(--font-display); font-size: 1.125rem; font-weight: 800; color: var(--vf-navy); }
+.faq__title { margin-top: 48px; }
+.faq { margin: 18px 0 0; display: grid; }
+.faq div { padding: 14px 0; border-top: 1px solid var(--vf-line); display: grid; gap: 4px; }
+.faq dt { font-family: var(--font-display); font-weight: 800; color: var(--vf-navy); }
+.faq dd { margin: 0; font-size: 15px; line-height: 1.55; color: var(--vf-ink-2); max-width: 40em; }
 .showcase__doc { margin: 0; display: grid; gap: 12px; min-width: 0; }
 .showcase__caption { font-size: 13px; line-height: 1.5; color: var(--vf-ink-3); padding: 0 4px; }
 
@@ -232,8 +239,8 @@ body[data-view="flow"] [data-intro-only] { display: none; }
   .landing { padding: 36px 24px 48px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 56px; align-items: center; }
   .landing__demo { margin: 0; }
   .vf-cta { width: auto; }
-  .showcase__inner { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; padding: 72px 24px 88px; }
-  .showcase__aside { position: sticky; top: calc(var(--topbar-h) + 40px); }
+  .showcase__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; padding: 72px 24px 80px; }
+  .faq { grid-template-columns: 1fr 1fr; column-gap: 40px; }
   .vf-report__bar { padding: 16px 30px; }
   .vf-report__body { padding: 30px 30px 36px; gap: 28px; }
   /* Anotação na margem esquerda do documento, alinhada ao topo da seção */
