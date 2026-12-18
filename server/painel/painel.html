@@ -58,6 +58,23 @@
     .acao.principal { background: var(--red); color: #fff; border-color: var(--red); }
     .erro { color: var(--incomp); }
     @media (max-width: 640px) { main { padding: 16px; } input[type=search] { min-width: 0; flex: 1; } }
+    #analise { display: grid; gap: 16px; }
+    #analise[hidden], .pag[hidden], #busca[hidden], select[hidden] { display: none; }
+    .cartao { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+    .cartao h2 { font: 700 16px Manrope, Inter, sans-serif; margin: 0 0 4px; }
+    .cartao .sub { color: var(--ink-3); font-size: 13px; margin: 0 0 14px; }
+    .grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+    .barras { display: grid; gap: 10px; }
+    .barra-l { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 13px; }
+    .barra-l .rot { overflow-wrap: anywhere; }
+    .barra-l .rot small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 2px; }
+    .barra-l .val { color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .barra-l .trilho { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: #EEF0F3; overflow: hidden; }
+    .barra-l .trilho i { display: block; height: 100%; border-radius: 99px; background: var(--navy); }
+    .barra-l .trilho i.ab { background: var(--incomp); }
+    .rota { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+    .rota:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+    .rota h3 { font-size: 14px; margin: 0 0 8px; }
   </style>
 </head>
 <body>
@@ -71,8 +88,15 @@
       <div class="abas" role="tablist">
         <button role="tab" data-aba="leads" aria-selected="true">Leads</button>
         <button role="tab" data-aba="parcial" aria-selected="false">Conversas parciais</button>
+        <button role="tab" data-aba="analise" aria-selected="false">Análise</button>
       </div>
       <input type="search" id="busca" placeholder="Buscar por nome, e-mail ou WhatsApp" aria-label="Buscar">
+      <select id="periodo" aria-label="Período" hidden>
+        <option value="7">Últimos 7 dias</option>
+        <option value="30" selected>Últimos 30 dias</option>
+        <option value="90">Últimos 90 dias</option>
+        <option value="0">Tudo</option>
+      </select>
       <select id="hubspot" aria-label="Status no HubSpot">
         <option value="">HubSpot: todos</option>
         <option value="enviado">Enviado</option>
@@ -81,8 +105,9 @@
         <option value="ignorado">Ignorado</option>
       </select>
     </div>
-    <div class="tabela"><table><thead id="cab"></thead><tbody id="linhas"></tbody></table></div>
-    <div class="pag"><span id="contagem"></span><button id="ant">Anterior</button><button id="prox">Próxima</button></div>
+    <section id="analise" hidden aria-live="polite"></section>
+    <div class="tabela" id="tabela"><table><thead id="cab"></thead><tbody id="linhas"></tbody></table></div>
+    <div class="pag" id="paginacao"><span id="contagem"></span><button id="ant">Anterior</button><button id="prox">Próxima</button></div>
   </main>
   <aside id="painel" aria-live="polite"></aside>
 
@@ -126,7 +151,54 @@ async function carregarResumo() {
   } catch (e) { if (e.message !== 'login') $('#resumo').replaceChildren(el('p', { class: 'erro' }, 'Não deu para ler o resumo.')); }
 }
 
+const pct = n => `${String(n).replace('.', ',')}%`;
+function barras(itens, { max, rotulo, valor, sub, abandono } = {}) {
+  const topo = max ?? Math.max(1, ...itens.map(i => i.n ?? i.total));
+  return el('div', { class: 'barras' }, itens.map(i => {
+    const n = i.n ?? i.total;
+    return el('div', { class: 'barra-l' },
+      el('span', { class: 'rot' }, rotulo(i), sub && sub(i) ? el('small', {}, sub(i)) : null),
+      el('span', { class: 'val' }, valor(i)),
+      el('span', { class: 'trilho' }, el('i', { class: abandono ? 'ab' : '', style: `width:${Math.max(2, (n / topo) * 100)}%` })));
+  }));
+}
+
+async function carregarAnalise() {
+  const box = $('#analise');
+  box.replaceChildren(el('p', { class: 'cartao' }, 'Carregando...'));
+  try {
+    const a = await api('/analise?dias=' + $('#periodo').value);
+    const t = a.totais;
+    if (!t.iniciadas) { box.replaceChildren(el('p', { class: 'cartao' }, 'Nenhuma conversa neste período.')); return; }
+    const ab = el('div', { class: 'cartao' }, el('h2', {}, 'Onde as pessoas param'),
+      el('p', { class: 'sub' }, `${t.parciais} de ${t.iniciadas} conversas não chegaram ao fim (${pct(Math.round((100 - t.conclusao) * 10) / 10)}). Cada linha é a última pergunta que a pessoa viu.`),
+      a.abandono.length ? barras(a.abandono, { abandono: true,
+        rotulo: i => i.rotulo || i.pergunta || i.etapa,
+        sub: i => [i.rotulo && i.pergunta ? i.pergunta : '', i.etapa].filter(Boolean).join(' · '),
+        valor: i => `${i.n} (${pct(i.pct)})` }) : el('p', {}, 'Ninguém parou no meio.'));
+    const rotas = el('div', { class: 'cartao' }, el('h2', {}, 'Abandono por rota'),
+      el('p', { class: 'sub' }, 'Para cada caminho escolhido, as etapas em que mais gente parou.'),
+      ...a.abandonoPorRota.map(r => el('div', { class: 'rota' }, el('h3', {}, `${r.rota} (${r.parciais})`),
+        barras(r.etapas, { abandono: true, max: r.parciais, rotulo: i => i.rotulo || i.pergunta || i.etapa, sub: i => i.etapa, valor: i => `${i.n} (${pct(i.pct)})` }))));
+    const perfil = el('div', { class: 'grade' }, a.perfil.filter(d => d.itens.length).map(d => el('div', { class: 'cartao' },
+      el('h2', {}, d.titulo),
+      el('p', { class: 'sub' }, `Conversas por resposta, com quantas terminaram.${d.semResposta ? ` ${d.semResposta} ainda sem esta resposta.` : ''}`),
+      barras(d.itens, { rotulo: i => i.valor, valor: i => `${i.total} · ${i.concluidas} concluíram (${pct(i.taxa)})` }))));
+    box.replaceChildren(
+      el('div', { class: 'resumo' },
+        el('div', { class: 'num' }, el('b', {}, t.iniciadas), el('span', {}, 'conversas iniciadas')),
+        el('div', { class: 'num' }, el('b', {}, t.concluidas), el('span', {}, 'chegaram ao fim')),
+        el('div', { class: 'num' }, el('b', {}, pct(t.conclusao)), el('span', {}, 'taxa de conclusão')),
+        el('div', { class: 'num' }, el('b', {}, t.parciais), el('span', {}, 'pararam no meio'))),
+      ab, rotas, perfil);
+  } catch (e) { if (e.message !== 'login') box.replaceChildren(el('p', { class: 'cartao erro' }, 'Não deu para carregar a análise.')); }
+}
+
 async function carregarLista() {
+  const analise = st.aba === 'analise';
+  $('#analise').hidden = !analise; $('#tabela').hidden = analise; $('#paginacao').hidden = analise;
+  $('#busca').hidden = analise; $('#periodo').hidden = !analise;
+  if (analise) { $('#hubspot').hidden = true; return carregarAnalise(); }
   const leads = st.aba === 'leads';
   $('#hubspot').hidden = !leads;
   $('#busca').placeholder = leads ? 'Buscar por nome, e-mail ou WhatsApp' : 'Buscar por nome';
@@ -224,6 +296,7 @@ document.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click',
 }));
 let espera;
 $('#busca').addEventListener('input', e => { clearTimeout(espera); espera = setTimeout(() => { st.q = e.target.value; st.offset = 0; carregarLista(); }, 300); });
+$('#periodo').addEventListener('change', carregarAnalise);
 $('#hubspot').addEventListener('change', e => { st.hubspot = e.target.value; st.offset = 0; carregarLista(); });
 $('#ant').addEventListener('click', () => { st.offset = Math.max(0, st.offset - POR_PAGINA); carregarLista(); });
 $('#prox').addEventListener('click', () => { st.offset += POR_PAGINA; carregarLista(); });

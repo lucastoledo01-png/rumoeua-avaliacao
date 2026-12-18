@@ -5,6 +5,7 @@ import express from 'express';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { analisar } from './analise.js';
 
 const PAGINAS = join(dirname(fileURLToPath(import.meta.url)), 'painel');
 const COOKIE = 'vf_painel';
@@ -77,6 +78,12 @@ export function createPainel({ store, syncHubspot, hubspotToken, senha, agora = 
   };
 
   api.get('/resumo', tratar(async (req, res) => res.json({ ok: true, ...(await store.resumo()) })));
+  // Análise: dias=7|30|90|0 (0 = tudo).
+  api.get('/analise', tratar(async (req, res) => {
+    const dias = [7, 30, 90, 0].includes(Number(req.query.dias)) ? Number(req.query.dias) : 30;
+    const desde = dias ? new Date(agora() - dias * 864e5).toISOString() : null;
+    res.json({ ok: true, dias, ...analisar(await store.sessoesParaAnalise({ desde })) });
+  }));
   api.get('/leads', tratar(async (req, res) => {
     res.json({ ok: true, ...(await store.listLeads({ ...pagina(req.query), hubspot: String(req.query.hubspot || '') })) });
   }));

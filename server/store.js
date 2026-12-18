@@ -67,6 +67,18 @@ export function createSupabaseStore({ url, key, fetchImpl = fetch }) {
       const rows = await req('GET', `/sessions?id=eq.${encodeURIComponent(id)}&select=*`);
       return rows?.[0] ?? null;
     },
+    // Conversas para a aba Análise: lê em páginas de 1000 (limite do PostgREST), até 20 mil.
+    async sessoesParaAnalise({ desde } = {}) {
+      const out = [];
+      for (let offset = 0; offset < 20000; offset += 1000) {
+        let path = `/sessions?select=id,created_at,etapa,status,utm,profile,answers&order=created_at.desc&limit=1000&offset=${offset}`;
+        if (desde) path += `&created_at=gte.${encodeURIComponent(desde)}`;
+        const rows = await req('GET', path);
+        out.push(...(rows || []));
+        if (!rows || rows.length < 1000) break;
+      }
+      return out;
+    },
     async resumo() {
       const desde = new Date(Date.now() - 7 * 864e5).toISOString();
       const [conversas, parciais, leads, leads7, hubspotErro] = await Promise.all([
@@ -156,6 +168,9 @@ function painelDoArquivo(path) {
     },
     async getLead(id) { return (await ler()).leads.find(l => l.id === id) ?? null; },
     async getSession(id) { return (await ler()).sessions.find(s => s.id === id) ?? null; },
+    async sessoesParaAnalise({ desde } = {}) {
+      return (await ler()).sessions.filter(s => !desde || String(s.created_at) >= desde);
+    },
     async resumo() {
       const { sessions, leads } = await ler();
       const desde = new Date(Date.now() - 7 * 864e5).toISOString();

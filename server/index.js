@@ -29,7 +29,7 @@ export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultS
     try {
       await store.upsertSession({
         sessionId: b.sessionId, step: str(b.step, 80), nome: str(b.nomeCompleto),
-        profile: b.profile, answers: { vistos: Array.isArray(b.vistos) ? b.vistos : [], visto: str(b.visto, 80) || null },
+        profile: b.profile, answers: { vistos: Array.isArray(b.vistos) ? b.vistos : [], visto: str(b.visto, 80) || null, pergunta: str(b.pergunta, 300) || null },
         utm: cleanUtm(b.utm),
       });
       res.json({ ok: true });

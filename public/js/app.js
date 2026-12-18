@@ -174,8 +174,12 @@ async function antesDeFalar() {
   await falasDinamicas();
 }
 
+// Última fala do guia (sem HTML): vai na parcial para o painel mostrar em que pergunta a pessoa parou.
+let ultimaFala = '';
+const semHtml = h => String(h).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+
 const io = {
-  dizer: async html => { await antesDeFalar(); await chat.say([html]); },
+  dizer: async html => { ultimaFala = semHtml(html); await antesDeFalar(); await chat.say([html]); },
   fato: async (icone, html) => { await antesDeFalar(); await chat.say([html], {}, { variant: 'fact', icon: icone }); },
   alerta: async html => { await antesDeFalar(); await chat.say([html], {}, { variant: 'alert' }); },
   pensar: () => {},
@@ -349,7 +353,7 @@ function salvarParcial({ agora = false } = {}) {
     const s = S();
     const body = {
       sessionId: sessionId(), step: s.step, nomeCompleto: s.profile.nomeCompleto ?? '',
-      profile: s.profile, vistos: s.vistos, visto: s.visto, utm: utmParams(),
+      profile: s.profile, vistos: s.vistos, visto: s.visto, utm: utmParams(), pergunta: ultimaFala.slice(0, 300),
     };
     fetch('/api/session', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true,
