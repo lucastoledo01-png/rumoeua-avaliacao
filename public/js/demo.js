@@ -55,7 +55,7 @@ function radarSvg(visas) {
     const base = y < CY - R * 0.6 ? y - 14 : y > CY + R * 0.6 ? y + 10 : y - 4;
     const color = v.applicable ? SEAL_VAR[v.label] : '';
     return `<text class="lbl" x="${x.toFixed(1)}" y="${base.toFixed(1)}" text-anchor="${anchor}">${e(SHORT[v.visto] ?? v.visto)}</text>` +
-      `<text class="lbl-score" x="${x.toFixed(1)}" y="${(base + 17).toFixed(1)}" text-anchor="${anchor}"${color ? ` style="fill:${color}"` : ''}>${v.applicable && v.score > 0 ? v.score : '—'}</text>`;
+      `<text class="lbl-score" x="${x.toFixed(1)}" y="${(base + 17).toFixed(1)}" text-anchor="${anchor}"${color ? ` style="fill:${color}"` : ''}>${v.applicable && v.score > 0 ? v.score : '-'}</text>`;
   }).join('');
   const desc = visas.map(v => `${v.visto} ${v.applicable ? v.score : 'não se aplica'}`).join(', ');
   return `<svg class="radar" viewBox="0 0 500 460" role="img" aria-label="Radar de compatibilidade: ${e(desc)}"><g>${rings}${axes}</g><polygon class="area" points="${poly(v => v.score / 100)}"/>${dots}<g>${labels}</g></svg>`;
@@ -71,7 +71,7 @@ export function renderDemo(root) {
   const top = res.top;
   const groups = [['greencard', 'Green Card'], ['nonimmigrant', 'Não imigratórios']];
   const card = v => `<article class="visa-card" data-seal="${e(v.label)}" data-applicable="${v.applicable}">` +
-    `<span class="visa-card__name">${e(v.visto)}</span><span class="visa-card__score">${v.applicable && v.score > 0 ? v.score : '—'}</span>` +
+    `<span class="visa-card__name">${e(v.visto)}</span><span class="visa-card__score">${v.applicable && v.score > 0 ? v.score : '-'}</span>` +
     `<span class="visa-card__bar"><span class="visa-card__fill" style="width:${v.score}%"></span></span>` +
     `<span class="visa-card__seal">${e(v.label)}</span></article>`;
   const quad = (cls, title, items) => `<div class="quad ${cls}"><h4>${title}</h4><ul>${items.map(t => `<li>${e(t)}</li>`).join('')}</ul></div>`;
@@ -168,7 +168,7 @@ export function renderScoreBars(root) {
   root.innerHTML = res.visas.map(v => {
     const n = v.applicable && v.score > 0 ? v.score : 0;
     const top = v.visto === res.top?.visto;
-    return `<div class="bars__col${top ? ' is-top' : ''}"><span class="bars__val">${n ? n : '—'}</span>` +
+    return `<div class="bars__col${top ? ' is-top' : ''}"><span class="bars__val">${n ? n : '-'}</span>` +
       `<span class="bars__bar" style="--h:${Math.max(n, 4)}%"></span><span class="bars__name">${e(SHORT[v.visto] ?? v.visto)}</span></div>`;
   }).join('');
   root.setAttribute('aria-label', 'Notas da Ana: ' + res.visas.map(v => `${v.visto} ${v.applicable && v.score > 0 ? v.score : 'sem nota'}`).join(', '));

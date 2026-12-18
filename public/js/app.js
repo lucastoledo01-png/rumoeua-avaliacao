@@ -114,7 +114,7 @@ function atualizarRelatorio({ celebrar = true } = {}) {
   state.badges = badgesDoPerfil(s, state.notas);
   const fresh = state.badges.filter(id => !state.seenBadges.has(id));
   fresh.forEach(id => state.seenBadges.add(id));
-  for (const [campo, valor] of Object.entries(camposDoPerfil(s))) report.setField(campo, valor || '—');
+  for (const [campo, valor] of Object.entries(camposDoPerfil(s))) report.setField(campo, valor || '');
   report.update(state.notas, state.badges);
   if (!celebrar) return;
   const deltas = scoreDeltas(prev.visas, state.notas.visas);
@@ -518,7 +518,6 @@ async function start() {
   progressoDoFluxo(0);
   const my = runId;
   chat.system('Hoje');
-  chat.system('🔒 As suas respostas são salvas enquanto você conversa, para montar a sua avaliação.', 'notice');
   try {
     await chat.say(MESSAGES.intro);
   } catch (err) {

@@ -73,7 +73,7 @@ export function createReport(root) {
   const tabBadge = document.getElementById('tab-badge');
   const reportTab = document.querySelector('[data-pane-tab="report"]');
 
-  fields.querySelectorAll('dd').forEach(dd => dd.classList.toggle('is-empty', dd.textContent.trim() === '—'));
+  fields.querySelectorAll('dd').forEach(dd => dd.classList.toggle('is-empty', ['', 'Aguardando'].includes(dd.textContent.trim())));
 
   // ── Radar ─────────────────────────────────────────────────────
   const CX = 250, CY = 236, R = 150, N = VISAS.length;
@@ -134,7 +134,7 @@ export function createReport(root) {
     visas.forEach((v, i) => {
       const color = SEAL_HEX[v.label] ?? SEAL_HEX[NOT_APPLICABLE];
       dots[i].setAttribute('fill', color);
-      scoreLabels[i].textContent = v.applicable && v.score > 0 ? String(v.score) : '—'; // 0 sem número, como no VisaMatch
+      scoreLabels[i].textContent = v.applicable && v.score > 0 ? String(v.score) : '-'; // 0 sem número, como no VisaMatch
       scoreLabels[i].style.fill = v.applicable ? color : '';
     });
     animateRadar(visas.map(v => v.score / 100));
@@ -156,7 +156,7 @@ export function createReport(root) {
         `<span class="visa-card__name">${escapeHtml(v.visto)}</span>` +
         `<span class="visa-card__score">0</span>` +
         `<span class="visa-card__bar"><span class="visa-card__fill"></span></span>` +
-        `<span class="visa-card__seal">—</span>`;
+        `<span class="visa-card__seal">-</span>`;
       cards[v.visto] = card;
       group.append(card);
     }
@@ -168,7 +168,7 @@ export function createReport(root) {
       const card = cards[v.visto];
       card.dataset.seal = v.label;
       card.dataset.applicable = String(v.applicable);
-      card.querySelector('.visa-card__score').textContent = v.applicable && v.score > 0 ? String(v.score) : '—';
+      card.querySelector('.visa-card__score').textContent = v.applicable && v.score > 0 ? String(v.score) : '-';
       card.querySelector('.visa-card__fill').style.width = `${v.score}%`;
       card.querySelector('.visa-card__seal').textContent = v.label;
       card.setAttribute('aria-label', `${v.visto}: ${v.applicable ? `${v.score} pontos, ${v.label}` : v.label}`);
@@ -370,9 +370,9 @@ export function createReport(root) {
     setField(name, text) {
       const field = fields.querySelector(`[data-field="${name}"]`);
       if (!field) return;
-      const empty = !text || text === '—';
+      const empty = !text || text === 'Aguardando';
       const dd = field.querySelector('dd');
-      dd.textContent = empty ? '—' : text;
+      dd.textContent = empty ? 'Aguardando' : text;
       dd.classList.toggle('is-empty', empty);
       if (!empty) restartAnimation(field, 'is-flash', 760);
     },

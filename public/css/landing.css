@@ -455,3 +455,23 @@ html[data-variant="b"] .lp__fx > .lp__stripes { display: block; }
 }
 /* O cartão reserva a altura dele antes do script, para nunca aparecer como uma pílula vazia */
 .hero-card:empty { min-height: 560px; }
+
+/* iPhone (18/12): o Safari do iOS deixava o cartão em branco até rolar. Causa: 3D (perspective/rotateY),
+   filter: blur e máscara dentro de um pai com backdrop-filter. Tudo em 2D, sem filter, e o vidro do
+   cartão sem backdrop-filter (o fundo atrás dele é liso, não muda nada no visual). */
+.glass--shell { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, .05); }
+.hero-card__path { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hero-card__path::before { transform: skewY(-4deg) rotate(-3deg); filter: none; }
+.hero-card__sheen {
+  filter: none;
+  background: linear-gradient(225deg, transparent 38%, rgba(255, 255, 255, .03) 45%, rgba(255, 255, 255, .08) 50%, rgba(255, 255, 255, .03) 55%, transparent 62%);
+}
+/* Fundo leve (18/12): as manchas de luz viram degradê radial (sem filter: blur de 120px) e o
+   granulado SVG com mix-blend sai do celular. Mesmo visual, uma fração do custo de pintura. */
+.lp__glow { filter: none; }
+.lp__glow--a { background: radial-gradient(closest-side, rgba(165, 51, 56, .32), rgba(165, 51, 56, .12) 55%, transparent); width: 900px; height: 900px; top: -360px; right: -320px; }
+.lp__glow--b { background: radial-gradient(closest-side, rgba(43, 82, 130, .36), rgba(43, 82, 130, .14) 55%, transparent); width: 1000px; height: 1000px; top: 320px; left: -460px; }
+@media (max-width: 959px) {
+  .lp__fx::after { display: none; }
+  .glass--chip { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(15, 30, 51, .85); }
+}
