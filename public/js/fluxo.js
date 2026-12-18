@@ -197,6 +197,16 @@ export function criarFluxo({ io, agora = () => new Date(), utms = () => ({}) } =
     S.profile[campo] = await opcoes(OPCOES_CRITERIO);
     return typeof proxima === 'function' ? proxima() : proxima;
   };
+  // Remuneração: a terceira opção aparece como "Não sei", mas grava o mesmo valor do VisaMatch
+  // ("Não possuo, mas posso obter"), então a nota e o HubSpot não mudam.
+  const OPCOES_SALARIO = ['Sim', 'Não', 'Não sei'];
+  const criterioSalario = (pergunta, campo, proxima, ms = 400) => async () => {
+    await pensar(ms);
+    await dizer(pergunta);
+    const val = await opcoes(OPCOES_SALARIO);
+    S.profile[campo] = val === 'Não sei' ? OPCOES_CRITERIO[2] : val;
+    return proxima;
+  };
   const simNao = (pergunta, campo, proxima, ms = 400) => async () => {
     await pensar(ms);
     await dizer(pergunta);
@@ -1131,7 +1141,7 @@ export function criarFluxo({ io, agora = () => new Date(), utms = () => ({}) } =
     sc_eb1_1: criterio('Já saíram <strong>reportagens ou matérias sobre você</strong> em revistas, jornais ou mídias de grande alcance, nacional ou internacional?', 'eb1_midia', 'sc_eb1_2'),
     sc_eb1_2: criterio('O seu trabalho já foi <strong>exibido em exposições ou mostras importantes</strong>, no Brasil ou fora?', 'eb1_exposicoes', 'sc_eb1_3'),
     sc_eb1_3: criterio('Você já teve <strong>cargo de liderança ou papel crítico</strong> em alguma organização importante da sua área?', 'eb1_lideranca', 'sc_eb1_4'),
-    sc_eb1_4: criterio('A sua <strong>remuneração</strong> é comprovadamente acima da média da sua área?', 'eb1_salario', 'sc_eb1_5'),
+    sc_eb1_4: criterioSalario('A sua <strong>remuneração</strong> é comprovadamente acima da média da sua área?', 'eb1_salario', 'sc_eb1_5'),
     sc_eb1_5: criterio('Você já recebeu <strong>prêmios de excelência</strong> reconhecidos no Brasil ou lá fora?', 'eb1_premios', 'sc_eb1_6'),
     sc_eb1_6: criterio('Você faz parte de <strong>associações que só aceitam quem tem destaque</strong> (por convite ou mérito)?', 'eb1_assoc', 'sc_eb1_7'),
     sc_eb1_7: criterio('Já te convidaram para <strong>avaliar o trabalho de outras pessoas</strong>, sozinho ou num painel?', 'eb1_avaliador', 'sc_eb1_8'),
@@ -1211,7 +1221,7 @@ export function criarFluxo({ io, agora = () => new Date(), utms = () => ({}) } =
     sc_o1_2: criterio('Já saiu alguma <strong>matéria em mídia relevante</strong> sobre você ou o seu trabalho?', 'o1_midia', 'sc_o1_3'),
     sc_o1_3: criterio('Você tem <strong>contribuições originais reconhecidas</strong> na sua área?', 'o1_contrib', 'sc_o1_4'),
     sc_o1_4: criterio('Você ocupa ou já ocupou um <strong>papel de liderança em organizações de destaque</strong>?', 'o1_lideranca', 'sc_o1_5'),
-    sc_o1_5: criterio('A sua remuneração está <strong>acima da média da sua área</strong>?', 'o1_salario', 'sc_o1_6'),
+    sc_o1_5: criterioSalario('A sua remuneração está <strong>acima da média da sua área</strong>?', 'o1_salario', 'sc_o1_6'),
     sc_o1_6: criterio('Você faz ou já fez parte de <strong>associações que só aceitam quem tem destaque</strong> (por convite ou mérito)?', 'o1_assoc', 'sc_o1_7'),
     sc_o1_7: criterio('Já te convidaram para <strong>avaliar o trabalho de outros profissionais</strong> da sua área, sozinho ou num painel?', 'o1_avaliador', 'sc_o1_8'),
     sc_o1_8: criterio('Você já teve <strong>sucesso comercial comprovado em artes performáticas</strong> (música, cinema, teatro, dança)?', 'o1_artes', 'sc_o1_9'),
