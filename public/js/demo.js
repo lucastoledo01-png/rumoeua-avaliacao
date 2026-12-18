@@ -14,6 +14,21 @@ export const DEMO_ANSWERS = {
   n_tratado: 'nao', v_familia: 'nao', v_oferta: 'nao', v_fundos: 'Sim, mas prefiro parcelar',
 };
 
+// Perfis que se revezam no cartão do topo, cada um com um caminho diferente, para mais
+// gente se ver na vitrine. Todos passam pelo mesmo cálculo da avaliação.
+const SEM_NIW = { c_cartas: 'nao', c_pesquisa: 'nao', c_palestras: 'nao', c_cursos: 'nao', c_licenca: 'nao', c_habilidades: [] };
+export const DEMO_PROFILES = [
+  { titulo: 'Perfil da Ana, engenheira', answers: DEMO_ANSWERS },
+  { titulo: 'Perfil do Luiz, médico', answers: { ...DEMO_ANSWERS, ...SEM_NIW, nome: 'Luiz', profissao: 'Médico',
+    formacao: 'Bacharelado/Licenciatura concluído há menos de 5 anos', t_premios: 'A', t_artigos: 'A', t_midia: 'A', t_avaliador: 'A',
+    t_contrib: 'A', t_assoc: 'B', t_salario: 'B', t_lideranca: 'A', n_empresa: 'nao', v_fundos: 'Talvez, preciso entender melhor' } },
+  { titulo: 'Perfil da Letícia, dentista', answers: { ...DEMO_ANSWERS, ...SEM_NIW, nome: 'Letícia', objetivo: 'familia', profissao: 'Dentista',
+    formacao: 'Mestrado', v_familia: 'sim', t_premios: 'C', t_midia: 'D', t_avaliador: 'C', t_contrib: 'C', t_lideranca: 'C', t_artigos: 'C', n_empresa: 'nao' } },
+  { titulo: 'Perfil do André, advogado', answers: { ...DEMO_ANSWERS, ...SEM_NIW, nome: 'André', objetivo: 'empreender', profissao: 'Advogado',
+    formacao: 'Bacharelado/Licenciatura concluído há menos de 5 anos', n_posicao: 'Fundador / Empreendedor', n_tratado: 'sim',
+    v_fundos: 'Sim, tenho os fundos', t_premios: 'C', t_midia: 'C', t_avaliador: 'C', t_contrib: 'C', t_artigos: 'D' } },
+];
+
 // Cores dos selos via CSS: o tema (claro ou escuro) decide o tom.
 const SEAL_VAR = {
   'Perfil Forte': 'var(--seal-forte)', 'Perfil Moderado': 'var(--seal-moderado)', 'Perfil em Desenvolvimento': 'var(--seal-desenvolvimento)',
@@ -122,15 +137,17 @@ export function renderDemo(root) {
 }
 
 // Cartão do topo da landing: o pedaço do relatório que mais chama atenção (caminho + gráfico).
-export function renderHeroCard(root) {
-  const a = DEMO_ANSWERS;
+const badgeIcons = ids => BADGES.filter(b => ids.includes(b.id)).slice(0, 5).map(b => `<span>${b.icon}</span>`).join('');
+
+export function renderHeroCard(root, perfil = DEMO_PROFILES[0]) {
+  const a = perfil.answers;
   const res = computeResults(a);
   const badges = unlockedBadges(a, res);
   const top = res.top;
-  const icons = BADGES.filter(b => badges.includes(b.id)).slice(0, 5).map(b => `<span>${b.icon}</span>`).join('');
+  const icons = badgeIcons(badges);
   root.innerHTML = `
     <p class="hero-card__tag"><span aria-hidden="true"></span>Relatório de probabilidade</p>
-    <p class="hero-card__title">Perfil da Ana, engenheira</p>
+    <p class="hero-card__title">${e(perfil.titulo)}</p>
     <div class="hero-card__path">
       <span>Seu caminho</span>
       <strong>${e(top.visto)}</strong>
@@ -153,70 +170,97 @@ export function renderScoreBars(root) {
   root.setAttribute('aria-label', 'Notas da Ana: ' + res.visas.map(v => `${v.visto} ${v.applicable && v.score > 0 ? v.score : 'sem nota'}`).join(', '));
 }
 
-// Animação do cartão do topo: o gráfico "procura" o caminho, puxando para Family,
-// depois H-1B, e assenta no resultado real da Ana (EB-2 NIW). Só transform de pontos SVG,
-// um requestAnimationFrame por transição; pausa fora da tela e respeita movimento reduzido.
+// Animação do cartão do topo: o gráfico "procura" o caminho (puxa para dois vistos que não
+// são o resultado), assenta no resultado real do perfil e, no ciclo seguinte, troca de pessoa.
+// Só pontos SVG, um requestAnimationFrame por transição; pausa fora da tela e respeita
+// movimento reduzido (aí fica só o primeiro perfil).
 export function animateHeroCard(root) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const area = root.querySelector('.radar .area');
   const dots = [...root.querySelectorAll('.radar .pt')];
-  const strong = root.querySelector('.hero-card__path strong');
-  const em = root.querySelector('.hero-card__path em');
-  const seal = root.querySelector('.hero-card__path b');
-  if (!area || dots.length !== 7) return;
-  const res = computeResults(DEMO_ANSWERS);
-  const real = res.visas.map(v => v.score);
-  const idx = name => res.visas.findIndex(v => v.visto === name);
-  const pull = (name, peak) => real.map((s, i) => (i === idx(name) ? peak : Math.round(s * 0.45)));
+  const title = root.querySelector('.hero-card__title');
+  const pathBox = root.querySelector('.hero-card__path');
+  const strong = pathBox?.querySelector('strong');
+  const em = pathBox?.querySelector('em');
+  const seal = pathBox?.querySelector('b');
+  const foot = root.querySelector('.hero-card__foot');
+  if (!area || dots.length !== 7 || !strong) return;
   const CX = 250, CY = 236, R = 150, N = 7;
-  const pts = scores => scores.map((s, i) => {
+  const pts = scores => scores.map((v, i) => {
     const a = ((-90 + (i * 360) / N) * Math.PI) / 180;
-    return [CX + R * (s / 100) * Math.cos(a), CY + R * (s / 100) * Math.sin(a)];
+    return [CX + R * (v / 100) * Math.cos(a), CY + R * (v / 100) * Math.sin(a)];
   });
-  const states = [
-    { scores: pull('Family Based', 72), visto: 'Family Based', title: 'analisando…' },
-    { scores: pull('H-1B', 78), visto: 'H-1B', title: 'analisando…' },
-    { scores: real, visto: res.top.visto, title: res.top.title, final: true },
-  ];
-  const finalText = { strong: strong.textContent, em: em.textContent };
-  let cur = pts(real), visible = true, timer = 0, step = 0;
-  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(root);
+  const scoresDe = res => res.visas.map(v => (v.applicable ? Math.max(v.score, 0) : 0));
+  const labels = [...root.querySelectorAll('.radar .lbl-score')];
 
-  const draw = p => {
-    area.setAttribute('points', p.map(q => q.map(n => n.toFixed(1)).join(',')).join(' '));
-    dots.forEach((d, i) => { d.setAttribute('cx', p[i][0].toFixed(1)); d.setAttribute('cy', p[i][1].toFixed(1)); });
+  const ciclos = DEMO_PROFILES.map(perfil => {
+    const res = computeResults(perfil.answers);
+    const real = scoresDe(res);
+    const outros = res.visas.map(v => v.visto).filter(v => v !== res.top.visto);
+    const iscas = [outros[(perfil.titulo.length) % outros.length], outros[(perfil.titulo.length + 3) % outros.length]];
+    const pull = name => real.map((v, i) => (res.visas[i].visto === name ? 74 : Math.round(v * 0.45)));
+    return { perfil, res, real, badges: unlockedBadges(perfil.answers, res), estados: [
+      ...iscas.map(n => ({ scores: pull(n), visto: n, title: 'analisando…' })),
+      { scores: real, final: true },
+    ] };
+  });
+
+  let cur = pts(ciclos[0].real), visible = true, p = 0, step = 0;
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(root);
+  const draw = q => {
+    area.setAttribute('points', q.map(c => c.map(n => n.toFixed(1)).join(',')).join(' '));
+    dots.forEach((d, i) => { d.setAttribute('cx', q[i][0].toFixed(1)); d.setAttribute('cy', q[i][1].toFixed(1)); });
   };
   const tween = (to, ms) => new Promise(done => {
     const from = cur, t0 = performance.now();
     const ease = t => 1 - Math.pow(1 - t, 3);
     const frame = now => {
       const t = Math.min(1, (now - t0) / ms), k = ease(t);
-      cur = from.map((q, i) => [q[0] + (to[i][0] - q[0]) * k, q[1] + (to[i][1] - q[1]) * k]);
+      cur = from.map((c, i) => [c[0] + (to[i][0] - c[0]) * k, c[1] + (to[i][1] - c[1]) * k]);
       draw(cur);
       t < 1 ? requestAnimationFrame(frame) : done();
     };
     requestAnimationFrame(frame);
   });
+  // Troca de pessoa: título, notas do gráfico, selo e conquistas do novo perfil.
+  const trocarPerfil = c => {
+    title.textContent = c.perfil.titulo;
+    const fresh = document.createElement('div');
+    fresh.innerHTML = radarSvg(c.res.visas);
+    const novos = [...fresh.querySelectorAll('.radar .lbl-score')];
+    labels.forEach((l, i) => { if (!novos[i]) return; l.textContent = novos[i].textContent; l.setAttribute('style', novos[i].getAttribute('style') ?? ''); });
+    const novosPts = [...fresh.querySelectorAll('.radar .pt')];
+    dots.forEach((d, i) => { if (novosPts[i]) d.setAttribute('style', novosPts[i].getAttribute('style')); });
+    foot.innerHTML = `<span class="hero-card__badges" aria-hidden="true">${badgeIcons(c.badges)}</span><span>${c.badges.length} conquistas</span>`;
+  };
   const run = async () => {
-    if (!visible || document.hidden) { timer = setTimeout(run, 1000); return; }
-    const s = states[step % states.length];
-    strong.textContent = s.final ? finalText.strong : s.visto;
-    em.textContent = s.final ? finalText.em : s.title;
+    if (!visible || document.hidden) { setTimeout(run, 1000); return; }
+    const c = ciclos[p];
+    const s = c.estados[step];
+    if (step === 0 && title.textContent !== c.perfil.titulo) trocarPerfil(c);
+    strong.textContent = s.final ? c.res.top.visto : s.visto;
+    em.textContent = s.final ? c.res.top.title : s.title;
+    if (s.final) { seal.textContent = `${c.res.top.label}, nota ${c.res.top.score}`; seal.dataset.seal = c.res.top.label; seal.style.setProperty('--seal-color', SEAL_VAR[c.res.top.label] ?? ''); }
     seal.style.opacity = s.final ? '1' : '0';
     await tween(pts(s.scores), 900);
     step++;
-    timer = setTimeout(run, s.final ? 4200 : 1100);
+    if (step >= c.estados.length) { step = 0; p = (p + 1) % ciclos.length; }
+    setTimeout(run, s.final ? 4200 : 1100);
   };
   seal.style.transition = 'opacity 300ms cubic-bezier(.22,1,.36,1)';
-  timer = setTimeout(run, 1600);
+  setTimeout(run, 1600);
 }
 
 // Selos que sobem e somem ao lado do cartão: pontos e conquistas da Ana, em ciclo.
 export function heroChipTexts() {
-  const res = computeResults(DEMO_ANSWERS);
-  const got = unlockedBadges(DEMO_ANSWERS, res);
-  const badges = BADGES.filter(b => got.includes(b.id)).map(b => `${b.icon} ${b.name}`);
-  const pts = res.visas.filter(v => v.applicable && v.score > 0).slice(0, 3).map(v => `<b>+${v.score}</b> pontos no ${SHORT[v.visto] ?? v.visto}`);
+  const badges = [], pts = [];
+  for (const { answers } of DEMO_PROFILES) {
+    const res = computeResults(answers);
+    const got = unlockedBadges(answers, res);
+    for (const b of BADGES) if (got.includes(b.id) && !badges.includes(`${b.icon} ${b.name}`)) badges.push(`${b.icon} ${b.name}`);
+    const top = res.top;
+    if (top) { const t = `<b>+${top.score}</b> pontos no ${SHORT[top.visto] ?? top.visto}`; if (!pts.includes(t)) pts.push(t); }
+  }
   const out = [];
   for (let i = 0; i < Math.max(badges.length, pts.length); i++) { if (pts[i]) out.push(pts[i]); if (badges[i]) out.push(e(badges[i])); }
   return out;
