@@ -1,30 +1,71 @@
-// Express mínimo: serve public/, recebe POST /api/lead e responde GET /health.
+// Express: serve public/, recebe a conversa (POST /api/session, parcial) e o lead
+// (POST /api/lead, concluído) e responde GET /health.
 import express from 'express';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { isValidEmail, parseWhatsapp } from '../public/js/validate.js';
-import { saveLead as defaultSaveLead } from './leadStore.js';
+import { createStoreFromEnv } from './store.js';
+import { diagnose, cleanUtm, syncHubspot as defaultSyncHubspot } from './leads.js';
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
+const SESSION_ID = /^[A-Za-z0-9-]{8,64}$/;
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-export function createApp({ saveLead = defaultSaveLead } = {}) {
+export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultSyncHubspot, hubspotToken = process.env.HUBSPOT_TOKEN } = {}) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: '200kb' }));
 
-  app.get('/health', (req, res) => res.json({ ok: true }));
+  app.get('/health', (req, res) => res.json({ ok: true, store: store.kind }));
 
-  app.post('/api/lead', async (req, res) => {
-    const lead = req.body?.lead;
-    if (!lead || typeof lead !== 'object') return res.status(400).json({ ok: false, error: 'missing_lead' });
-    if (!isValidEmail(lead.email)) return res.status(400).json({ ok: false, error: 'invalid_email' });
-    if (!parseWhatsapp(lead.whatsapp).valid) return res.status(400).json({ ok: false, error: 'invalid_phone' });
+  // Parcial: a cada resposta. Falha aqui não pode travar a conversa: responde 202 e loga.
+  app.post('/api/session', async (req, res) => {
+    const b = req.body;
+    if (!isObj(b) || !SESSION_ID.test(String(b.sessionId)) || !isObj(b.profile)) return res.status(400).json({ ok: false, error: 'bad_session' });
     try {
-      await saveLead({ ...req.body, receivedAt: new Date().toISOString() });
+      await store.upsertSession({
+        sessionId: b.sessionId, step: str(b.step, 80), nome: str(b.nomeCompleto),
+        profile: b.profile, answers: { vistos: Array.isArray(b.vistos) ? b.vistos : [], visto: str(b.visto, 80) || null },
+        utm: cleanUtm(b.utm),
+      });
       res.json({ ok: true });
     } catch (err) {
+      console.error('[session] falha ao salvar:', err.message);
+      res.status(202).json({ ok: false, error: 'save_failed' });
+    }
+  });
+
+  app.post('/api/lead', async (req, res) => {
+    const b = req.body;
+    const lead = b?.lead;
+    if (!isObj(lead)) return res.status(400).json({ ok: false, error: 'missing_lead' });
+    if (!isValidEmail(lead.email)) return res.status(400).json({ ok: false, error: 'invalid_email' });
+    if (!parseWhatsapp(lead.whatsapp).valid) return res.status(400).json({ ok: false, error: 'invalid_phone' });
+    const profile = isObj(b.profile) ? b.profile : {};
+    const sessionId = SESSION_ID.test(String(b.sessionId)) ? b.sessionId : randomUUID();
+    const nome = str(lead.nomeCompleto) || str(profile.nomeCompleto) || str(b.nome);
+    const email = lead.email.trim().toLowerCase();
+    const utm = cleanUtm(b.utm);
+    const diag = diagnose(profile, b.vistos);
+    try {
+      // A sessão precisa existir antes do lead (chave estrangeira).
+      await store.upsertSession({ sessionId, step: 'lead', nome, profile, answers: { vistos: diag.vistos, visto: diag.visto }, utm });
+      const row = await store.insertLead({
+        session_id: sessionId, nome: nome || '(sem nome)', email, whatsapp: lead.whatsapp,
+        visto: diag.visto, score: diag.score, classificacao: diag.classificacao, partner: diag.partner,
+        vistos: diag.vistos.map(v => ({ visto: v, score: diag.notas[v] })),
+        profile, diagnosis: diag, utm,
+      });
+      await store.completeSession(sessionId, row.id);
+      res.json({ ok: true, leadId: row.id, reportToken: row.report_token ?? null, diagnosis: diag });
+      // Depois da resposta: a pessoa não espera o HubSpot.
+      syncHubspot({ token: hubspotToken, store, leadId: row.id, nome, email, whatsapp: lead.whatsapp, diag, profile, utm })
+        .catch(err => console.error('[hubspot] erro inesperado:', err.message));
+    } catch (err) {
       console.error('[lead] falha ao salvar:', err.message);
-      res.status(500).json({ ok: false, error: 'save_failed' });
+      if (!res.headersSent) res.status(500).json({ ok: false, error: 'save_failed' });
     }
   });
 
