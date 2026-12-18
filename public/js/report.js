@@ -34,7 +34,8 @@ const BLUR_END = 6;
 export const lockBlur = frac => +(BLUR_START - (BLUR_START - BLUR_END) * Math.max(0, Math.min(1, frac))).toFixed(1);
 const MAX_TOASTS = 3;
 
-const isMobile = () => window.matchMedia('(max-width: 880px)').matches;
+// Conversa e relatório em telas alternadas (botão no cabeçalho) em qualquer largura, como no celular.
+const isMobile = () => true;
 const prefersReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function svg(tag, attrs = {}) {

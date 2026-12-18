@@ -26,11 +26,11 @@ export function buildWhatsappText({ answers = {}, results = {}, diagnosis = {}, 
 
   const top = results.top;
   lines.push(top
-    ? `Fiz a avaliação do ${brand} e o meu caminho foi o ${top.visto} (${top.title}), com nota ${top.score}, ${top.label}.`
+    ? `Fiz a avaliação do ${brand} e o meu caminho foi o ${top.visto} (${top.title}), ${top.score > 0 ? `com nota ${top.score}, ` : ''}${top.label}.`
     : `Fiz a avaliação do ${brand} e ainda não tenho um visto compatível.`);
 
   const b = diagnosis.planoB;
-  if (b) lines.push(`Plano B: ${b.visto}, com nota ${b.score}.`);
+  if (b) lines.push(b.score > 0 ? `Plano B: ${b.visto}, com nota ${b.score}.` : `Plano B: ${b.visto}.`);
 
   const fortes = fortesCurtos(diagnosis.fortes);
   if (fortes.length) lines.push(`Pontos fortes: ${fortes.join(', ')}.`);

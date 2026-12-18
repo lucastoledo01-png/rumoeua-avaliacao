@@ -55,12 +55,12 @@ export function computeResults(answers) {
     const partner = parceiroDoVisto(visto, classificacao, p);
     return { visto, group, title, raw, score: clamp(raw), label, classificacao, partner, applicable };
   });
-  // "Seu caminho", regra do VisaMatch: vence a maior nota entre os compatíveis. Nota 0
-  // não vira caminho (o VisaMatch mostra 0 sem porcentagem; aqui vira o resultado mínimo).
+  // "Seu caminho", regra do VisaMatch: vence a maior nota entre os compatíveis (nota ≥ 0).
+  // Nota 0 conta, mas aparece sem número.
   // Empate: vence quem vem antes em VISAS.
   let top = null;
   for (const v of visas) {
-    if (!v.applicable || v.raw <= 0) continue; // nota 0 = resultado mínimo, sem caminho
+    if (!v.applicable || v.raw < 0) continue;
     if (!top || v.raw > top.raw) top = v;
   }
   return { visas, top };
@@ -290,7 +290,7 @@ export function computeNextLevel(answers, results) {
 export function computePlanB(results) {
   let best = null;
   for (const v of results.visas) {
-    if (!v.applicable || v.raw <= 0 || v.visto === results.top?.visto) continue;
+    if (!v.applicable || v.raw < 0 || v.visto === results.top?.visto) continue;
     if (!best || v.raw > best.raw) best = v;
   }
   return best ? { visto: best.visto, title: best.title, score: best.score, label: best.label } : null;

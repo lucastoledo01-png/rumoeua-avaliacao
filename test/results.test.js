@@ -52,9 +52,10 @@ test('desempate segue a ordem', () => {
   assert.equal(computeResults(tie2).top.visto, 'Family Based');
 });
 
-test('top nulo quando nenhum visto tem nota acima de 0 (resultado mínimo)', () => {
+test('nota 0 conta como compatível (regra do VisaMatch): com tudo Não, o caminho é o EB-1A com 0', () => {
   const res = computeResults(ALL_NO);
-  assert.equal(res.top, null);
+  assert.equal(res.top.visto, 'EB-1A');
+  assert.equal(res.top.raw, 0);
   for (const v of res.visas) assert.equal(v.score, 0, v.visto);
 });
 

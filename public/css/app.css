@@ -683,7 +683,8 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
 @keyframes toast-out { to { opacity: 0; transform: translateX(40px); } }
 
 /* ───────────────────────── Responsivo ───────────────────────── */
-@media (max-width: 880px) {
+/* Conversa: o mesmo formato do celular em qualquer tela (uma tela por vez, botão de troca). */
+@media all {
   /* Durante a avaliação, o topo vira o cabeçalho de uma conversa */
   body[data-view="flow"] .topbar { background: var(--sky-ink); color: var(--white); border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
   body[data-view="flow"] .brand { display: none; }
@@ -769,6 +770,15 @@ body[data-sending] .edit-btn { visibility: hidden; pointer-events: none; }
   @keyframes toast-out-top { to { opacity: 0; transform: translateY(-16px); } }
   .toast { max-width: none; min-width: 0; padding: 8px 12px; }
   .toast__icon { font-size: 20px; }
+}
+
+/* No computador, a conversa fica numa coluna central com a largura de um app de mensagens. */
+@media (min-width: 881px) {
+  body[data-view="flow"] .topbar__inner,
+  .flow { max-width: 760px; margin-left: auto; margin-right: auto; }
+  .chat-pane { margin: 0; }
+  .options--grid { grid-template-columns: 1fr 1fr; }
+  .badge-grid { grid-template-columns: repeat(4, 1fr); }
 }
 
 @media (max-width: 420px) {

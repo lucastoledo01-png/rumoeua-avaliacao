@@ -16,7 +16,8 @@ import { renderDemo, renderHeroCard } from './demo.js';
 
 const $ = sel => document.querySelector(sel);
 const body = document.body;
-const isMobile = () => window.matchMedia('(max-width: 880px)').matches;
+// Conversa e relatório em telas alternadas (botão no cabeçalho) em qualquer largura, como no celular.
+const isMobile = () => true;
 const prefersReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const report = createReport($('#report'));
