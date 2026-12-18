@@ -1,0 +1,27 @@
+// Movimento da landing: seções sobem ao entrar na tela e a frase de destaque
+// acende palavra por palavra. IntersectionObserver, nunca listener de scroll.
+export function initLandingMotion(root = document) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tagline = root.querySelector('[data-tagline]');
+  if (tagline && !tagline.dataset.split) {
+    tagline.dataset.split = '1';
+    const words = tagline.textContent.trim().split(/\s+/);
+    tagline.setAttribute('aria-label', tagline.textContent.trim());
+    tagline.innerHTML = words.map(w => `<span class="w" aria-hidden="true">${w.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}</span>`).join(' ');
+  }
+  if (reduced || !('IntersectionObserver' in window)) {
+    tagline?.querySelectorAll('.w').forEach(w => w.classList.add('is-on'));
+    return;
+  }
+  const sections = root.querySelectorAll('.showcase__inner, .tagline, .steps__inner, .landing-info__inner');
+  const io = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  sections.forEach(s => { s.classList.add('reveal'); io.observe(s); });
+
+  // Cada palavra acende ao cruzar a linha a 65% da altura da tela, em ordem de leitura.
+  const wordIo = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-on'); wordIo.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -35% 0px' });
+  tagline?.querySelectorAll('.w').forEach(w => wordIo.observe(w));
+}

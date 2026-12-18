@@ -82,7 +82,7 @@
   --vf-ink-2: #45556A;
   --vf-ink-3: #6E7A89;
   --font-display: 'Manrope', var(--font-sans);
-  --font-text: 'Inter', var(--font-sans);
+  --font-text: 'Manrope', var(--font-sans); /* uma fonte só na landing (skill landing-page-design) */
 
   /* Layout */
   --topbar-h: 64px;

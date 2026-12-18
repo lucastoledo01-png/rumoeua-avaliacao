@@ -13,6 +13,7 @@ import { captureUtms } from './utm.js';
 import { track } from './analytics.js';
 import { buildWhatsappText, whatsappLink } from './whatsapp.js';
 import { renderDemo, renderHeroCard } from './demo.js';
+import { initLandingMotion } from './landing-motion.js';
 
 const $ = sel => document.querySelector(sel);
 const body = document.body;
@@ -451,6 +452,7 @@ function initStatic() {
   if (demo) renderDemo(demo);
   const hero = document.getElementById('hero-card');
   if (hero) renderHeroCard(hero);
+  initLandingMotion();
   document.querySelectorAll('[data-guide-name]').forEach(n => { n.textContent = CONFIG.guide.name; });
   document.querySelectorAll('[data-guide-role]').forEach(n => { n.textContent = CONFIG.guide.role; });
   document.querySelectorAll('[data-guide-photo], #guide-avatar').forEach(img => { img.src = CONFIG.guide.photo; });

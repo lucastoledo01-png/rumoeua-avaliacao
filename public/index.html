@@ -5,11 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>VisaFit | Diagnóstico grátis de visto americano em 5 minutos</title>
   <meta name="description" content="Descubra quais vistos americanos encaixam com o seu perfil. Responda pelo chat e receba um diagnóstico completo em poucos minutos: EB-2 NIW, EB-1A, O-1, L-1, E-2, H-1B e green card por família.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VisaFit | Descubra o seu visto americano em 5 minutos">
+  <meta property="og:description" content="Uma conversa grátis que cruza a sua formação e carreira com 7 vistos americanos e mostra para quais você já tem qualificação.">
+  <meta property="og:image" content="/assets/apple-touch-icon.png">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" href="/assets/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
   <meta name="theme-color" content="#F9F5F0">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/app.css">
@@ -93,7 +98,7 @@
     <!-- Landing VisaFit: o relatório de exemplo, completo, é a página. A conversa segue no formato WhatsApp. -->
     <section class="landing" aria-labelledby="landing-title">
       <div class="landing__copy">
-        <h1 id="landing-title" class="landing__title">O seu sonho americano começa pelo visto certo.</h1>
+        <h1 id="landing-title" class="landing__title">O seu sonho americano<br> começa pelo visto certo.</h1>
         <p class="landing__lede">Numa conversa de 5 minutos, o VisaFit cruza a sua formação, a sua carreira e as suas conquistas com os critérios de 7 vistos americanos. Você vê para quais já tem qualificação e o que falta para os outros.</p>
         <button class="vf-cta" type="button" data-action="start">Quero descobrir o meu visto</button>
         <p class="landing__guide">
@@ -124,7 +129,24 @@
             <li><strong>O que falta, e quanto vale</strong><span>Os passos que mais sobem a sua nota, e um plano B.</span></li>
           </ul>
           <button class="vf-cta" type="button" data-action="start">Quero descobrir o meu visto</button>
+          <p class="vf-cta__note">Grátis, sem documentos, 5 minutos.</p>
         </div>
+      </div>
+    </section>
+
+    <!-- Frase de destaque: as palavras acendem uma a uma ao rolar -->
+    <section class="tagline" aria-label="Resumo">
+      <p class="tagline__text" data-tagline>Cada visto pede provas diferentes. O VisaFit mostra quais você já tem e quanto falta para as outras.</p>
+    </section>
+
+    <section class="steps" aria-labelledby="steps-title">
+      <div class="steps__inner">
+        <h2 id="steps-title" class="steps__title">Como funciona</h2>
+        <ol class="steps__list">
+          <li><strong>Converse com o Lucas</strong><span>Perguntas sobre formação, carreira, conquistas e planos. A maioria você responde tocando numa opção.</span></li>
+          <li><strong>Veja o seu caminho</strong><span>O VisaFit calcula a nota de cada um dos 7 vistos e mostra em qual o seu perfil tem mais força.</span></li>
+          <li><strong>Leve o relatório</strong><span>Receba pelo WhatsApp ou baixe em PDF. Se fizer sentido, um especialista da LIV Immigration Law fala com você.</span></li>
+        </ol>
       </div>
     </section>
 
@@ -146,12 +168,17 @@
           <div><dt>Preciso pagar?</dt><dd>Não. A avaliação e o relatório são gratuitos.</dd></div>
           <div><dt>Preciso mandar documentos?</dt><dd>Não. Você só responde perguntas, a maioria tocando numa opção.</dd></div>
           <div><dt>E se eu não tiver um currículo extraordinário?</dt><dd>Os 7 vistos cobrem trabalho, talento, negócios, investimento e família. Muita gente se encaixa em mais de um.</dd></div>
+          <div><dt>Quanto tempo leva?</dt><dd>Cerca de 5 minutos. Você pode voltar e mudar uma resposta antes de ver o resultado.</dd></div>
+          <div><dt>O que vocês fazem com o meu contato?</dt><dd>Usamos para enviar o seu relatório e, se fizer sentido para o seu caso, para um especialista da LIV Immigration Law falar com você.</dd></div>
           <div><dt>Isso substitui um advogado?</dt><dd>Não. É uma triagem inicial. Se fizer sentido, um especialista da LIV Immigration Law pode falar com você.</dd></div>
         </dl>
 
         <div class="landing-close">
           <p class="landing-info__close">Em 5 minutos você sabe por onde começar.</p>
-          <button class="vf-cta" type="button" data-action="start">Quero descobrir o meu visto</button>
+          <div>
+            <button class="vf-cta" type="button" data-action="start">Quero descobrir o meu visto</button>
+            <p class="vf-cta__note">Grátis, sem documentos, 5 minutos.</p>
+          </div>
         </div>
         <p class="landing__fine">Triagem inicial e educativa. Não substitui a análise de um advogado de imigração.</p>
       </div>
