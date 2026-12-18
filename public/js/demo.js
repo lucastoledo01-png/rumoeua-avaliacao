@@ -57,11 +57,12 @@ export function renderDemo(root) {
   const quad = (cls, title, items) => `<div class="quad ${cls}"><h4>${title}</h4><ul>${items.map(t => `<li>${e(t)}</li>`).join('')}</ul></div>`;
 
   root.innerHTML = `
-    <header class="vf-report__head">
-      <img class="report__logo" src="/assets/visafit-logo.webp" alt="VisaFit" width="132" height="32">
-      <p class="report__tagline"><span class="report__dot" aria-hidden="true"></span>Relatório de probabilidade</p>
-      <h2 class="report__title">Seu perfil para os EUA</h2>
+    <header class="vf-report__bar">
+      <img src="/assets/visafit-logo-claro.webp?v=2" alt="VisaFit" width="116" height="28">
+      <span>Relatório de probabilidade</span>
     </header>
+    <div class="vf-report__body">
+    <h3 class="report__title vf-report__title">Seu perfil para os EUA</h3>
     <dl class="fields">
       <div class="field"><dt>Nome</dt><dd>${e(a.nome)}</dd></div>
       <div class="field"><dt>Objetivo</dt><dd>${e(label('objetivo', a.objetivo))}</dd></div>
@@ -115,5 +116,6 @@ export function renderDemo(root) {
         <div class="next-level"><h4>Seu próximo nível</h4><ul>${d.proximoNivel.map(l => `<li><strong>${e(l.titulo)}:</strong> o ${e(l.visto)} sobe de ${l.de} para ${l.para}.<span>${e(l.acao)}</span></li>`).join('')}</ul></div>
         ${d.planoB ? `<p class="plan-b"><strong>Plano B:</strong> ${e(d.planoB.visto)} (${e(d.planoB.title)}), com ${d.planoB.score} pontos, ${e(d.planoB.label)}.</p>` : ''}
       </div>
+    </div>
     </div>`;
 }
