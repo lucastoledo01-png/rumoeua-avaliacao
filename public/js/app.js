@@ -165,14 +165,23 @@ function perguntaDoChat(p) {
   }
 }
 
+// As falas dinâmicas entram no começo da etapa seguinte, antes da pergunta dela (nunca
+// entre a pergunta e as opções).
+let dinamicasPendentes = false;
+async function antesDeFalar() {
+  if (!dinamicasPendentes) return;
+  dinamicasPendentes = false;
+  await falasDinamicas();
+}
+
 const io = {
-  dizer: html => chat.say([html]),
-  fato: (icone, html) => chat.say([html], {}, { variant: 'fact', icon: icone }),
-  alerta: html => chat.say([html], {}, { variant: 'alert' }),
+  dizer: async html => { await antesDeFalar(); await chat.say([html]); },
+  fato: async (icone, html) => { await antesDeFalar(); await chat.say([html], {}, { variant: 'fact', icon: icone }); },
+  alerta: async html => { await antesDeFalar(); await chat.say([html], {}, { variant: 'alert' }); },
   pensar: () => {},
   pausa: () => {},
   async perguntar(p) {
-    await falasDinamicas();
+    await antesDeFalar();
     const valor = await chat.ask(perguntaDoChat(p));
     if (p.tipo === 'textoAtalho' && valor && valor.shortcut) return ATALHO;
     return valor;
@@ -185,6 +194,7 @@ const io = {
     chat.marker(`h${idx}`);
     if (idx > 0) {
       atualizarRelatorio();
+      dinamicasPendentes = true;
       track('rumo_step', { index: idx, step: etapa });
       salvarParcial();
     }
@@ -326,6 +336,12 @@ function sessionId() {
   }
   return sessaoAtual;
 }
+// Lead aceito: a conversa acabou. Uma nova conversa nesta aba ganha outro id.
+function encerrarSessao() {
+  clearTimeout(parcialTimer);
+  sessaoAtual = '';
+  try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ok */ }
+}
 let parcialTimer = 0;
 function salvarParcial({ agora = false } = {}) {
   clearTimeout(parcialTimer);
@@ -404,6 +420,7 @@ async function submitLead(contact) {
     const status = await postLead(payload);
     if (status === 200) {
       leadFailures = 0;
+      encerrarSessao();
       unlockAfterLead(contact);
       return;
     }
@@ -411,6 +428,7 @@ async function submitLead(contact) {
     // Depois de 2 falhas de rede/servidor, não trava a pessoa: libera e reenvia sozinho.
     if (shouldFailOpen(leadFailures, status)) {
       queueLead(payload);
+      encerrarSessao(); // o reenvio usa o id que já está no payload guardado
       unlockAfterLead(contact, { queued: true });
       return;
     }
@@ -500,7 +518,7 @@ async function start() {
   progressoDoFluxo(0);
   const my = runId;
   chat.system('Hoje');
-  chat.system('🔒 As suas respostas são salvas com segurança enquanto você conversa e só são usadas para montar a sua avaliação.', 'notice');
+  chat.system('🔒 As suas respostas são salvas enquanto você conversa, para montar a sua avaliação.', 'notice');
   try {
     await chat.say(MESSAGES.intro);
   } catch (err) {

@@ -248,4 +248,20 @@ export const ROTEIROS = [
       'Não tenho outras experiências', 'Quero corrigir as datas', 'Firma X', '01/2012', 'atual', 'Não',
       ...INTRO_CRITERIOS, ...NIW_MISTO, ...HAB_ALGUMAS, ...EB1_FRACO, 'Não', 'Não, não é o meu caso'],
   },
+  {
+    id: 'segundo-curso-e-experiencias-digitadas',
+    descricao: 'Segundo curso concluído e outras experiências digitadas (pula a conferência dos anos)',
+    respostas: ['Igor Sena', ...PROF, 'Mestrado', 'Mais de 10 anos', 'Estou disposto', 'Sim, tenho os fundos', 'Não',
+      ...PESSOAL, 'USP', 'Engenharia', '02/2010', 'Sim, concluí', '12/2014', 'Sim', 'FGV', 'MBA', 'Pós-Graduação', '03/2015', 'Sim, concluí', '12/2016',
+      'Firma X', 'Tecnologia', 'Engenheiro', '01/2020', 'atual', 'Não', 'Consultoria autônoma em 2017 e 2018', 'Não',
+      ...INTRO_CRITERIOS, ...NIW_MISTO, ...HAB_ALGUMAS, ...EB1_FRACO, 'Não', 'Não, não é o meu caso'],
+  },
+  {
+    id: 'conferencia-anos-confirmada',
+    descricao: 'Anos declarados não batem com as datas e a pessoa confirma que estão corretas',
+    respostas: ['Joana Reis', ...PROF, 'Mestrado', 'Mais de 10 anos', 'Estou disposto', 'Sim, tenho os fundos', 'Não',
+      ...PESSOAL, ...ACADEMICO.slice(0, 5), 'Não',
+      'Firma X', 'Tecnologia', 'Engenheira', '01/2020', 'atual', 'Não', 'Não tenho outras experiências', 'As informações estão corretas', 'Não',
+      ...INTRO_CRITERIOS, ...NIW_MISTO, ...HAB_ALGUMAS, ...EB1_FRACO, 'Não', 'Não, não é o meu caso'],
+  },
 ];
