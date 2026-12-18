@@ -19,7 +19,7 @@ const SEAL_VAR = {
   'Perfil Forte': 'var(--seal-forte)', 'Perfil Moderado': 'var(--seal-moderado)', 'Perfil em Desenvolvimento': 'var(--seal-desenvolvimento)',
   'Perfil Incompatível': 'var(--seal-incompativel)', 'Não se aplica': 'var(--seal-na)',
 };
-const SHORT = { 'EB-2 NIW': 'NIW', 'Family Based': 'Family' };
+const SHORT = { 'EB-2 NIW': 'NIW', };
 const label = (id, v) => QUESTIONS.find(q => q.id === id)?.options?.find(o => o.value === v)?.label ?? v;
 
 function radarSvg(visas) {
@@ -174,7 +174,7 @@ export function animateHeroCard(root) {
     return [CX + R * (s / 100) * Math.cos(a), CY + R * (s / 100) * Math.sin(a)];
   });
   const states = [
-    { scores: pull('Family Based', 72), visto: 'Family', title: 'analisando…' },
+    { scores: pull('Family Based', 72), visto: 'Family Based', title: 'analisando…' },
     { scores: pull('H-1B', 78), visto: 'H-1B', title: 'analisando…' },
     { scores: real, visto: res.top.visto, title: res.top.title, final: true },
   ];

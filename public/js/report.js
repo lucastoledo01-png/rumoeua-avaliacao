@@ -12,7 +12,7 @@ const SEAL_HEX = {
   [NOT_APPLICABLE]: '#8A94A2',
   [PENDING]: '#8A94A2',
 };
-const SHORT = { 'EB-2 NIW': 'NIW', 'Family Based': 'Family' };
+const SHORT = { 'EB-2 NIW': 'NIW', };
 const GROUPS = [
   { id: 'greencard', title: 'Green Card' },
   { id: 'nonimmigrant', title: 'Não imigratórios' },

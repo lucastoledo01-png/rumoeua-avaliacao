@@ -187,7 +187,13 @@ function startChips(root, texts) {
     const chip = document.createElement('span');
     chip.className = 'glass glass--chip';
     chip.innerHTML = texts[i++ % texts.length];
-    chip.style.setProperty('--x', `${(i % 2 ? -1 : 1) * 12}px`);
+    // Posição, desvio, inclinação e altura variam a cada selo, para não subirem em fila.
+    const side = i % 2 ? 1 : -1, rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+    chip.style.setProperty('--left', `${side > 0 ? rnd(58, 92) : rnd(8, 42)}%`);
+    chip.style.setProperty('--x', `${Math.round(rnd(-40, 40))}px`);
+    chip.style.setProperty('--rot', `${rnd(-6, 6).toFixed(1)}deg`);
+    chip.style.setProperty('--rise', `${-Math.round(rnd(120, 220))}px`);
+    chip.style.animationDuration = `${rnd(2.8, 3.8).toFixed(2)}s`;
     root.append(chip);
     chip.addEventListener('animationend', () => chip.remove(), { once: true });
   };
