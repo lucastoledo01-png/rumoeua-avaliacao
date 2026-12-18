@@ -19,12 +19,17 @@ export function initLandingMotion(root = document) {
   const sections = root.querySelectorAll('.bento__head, .bento__grid, .tagline, .contrast__inner, .lp-foot__cta');
   const io = new IntersectionObserver(entries => {
     for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
-  }, { rootMargin: '0px 0px -10% 0px' });
-  sections.forEach(s => { s.classList.add('reveal'); io.observe(s); });
+  }, { rootMargin: '0px 0px 15% 0px' });
+  // O que já aparece na tela ao abrir (ou quase) entra visível, sem esperar a rolagem.
+  const limite = innerHeight * 1.15;
+  sections.forEach(s => {
+    if (s.getBoundingClientRect().top < limite) return;
+    s.classList.add('reveal'); io.observe(s);
+  });
 
   // Cada palavra acende ao cruzar a linha a 65% da altura da tela, em ordem de leitura.
   const wordIo = new IntersectionObserver(entries => {
     for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-on'); wordIo.unobserve(e.target); }
-  }, { rootMargin: '0px 0px -35% 0px' });
+  }, { rootMargin: '0px 0px -20% 0px' });
   tagline?.querySelectorAll('.w').forEach(w => wordIo.observe(w));
 }
