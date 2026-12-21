@@ -43,3 +43,29 @@ test('análise: funil, origem e série diária', () => {
   assert.equal(r.diario.at(-1).leads, 1);
   assert.equal(r.vistos[0].valor, 'EB-2 NIW');
 });
+
+test('análise: tempo de conversa, classes e notas', () => {
+  const t0 = Date.parse('2026-12-20T12:00:00Z');
+  const iso = m => new Date(t0 + m * 60000).toISOString();
+  const r = analisar([
+    { status: 'completo', created_at: iso(0), updated_at: iso(4), profile: {}, answers: {}, utm: {} },
+    { status: 'completo', created_at: iso(0), updated_at: iso(6), profile: {}, answers: {}, utm: {} },
+    { status: 'parcial', created_at: iso(0), updated_at: iso(1), profile: {}, answers: {}, utm: {} },
+    { status: 'parcial', created_at: iso(0), updated_at: iso(300), profile: {}, answers: {}, utm: {} },
+  ], [{ created_at: iso(5), score: 72, classificacao: 'Alta', partner: 'liv', utm: {} }, { created_at: iso(5), score: 0, classificacao: 'Em Desenvolvimento', partner: 'phoenix', utm: {} }]);
+  assert.equal(r.tempo.medianaCompletas, 5);
+  assert.equal(r.tempo.medianaParciais, 1);
+  assert.deepEqual(r.tempo.faixas.map(f => f.completas), [0, 1, 1, 0, 0]);
+  assert.deepEqual(r.classes.map(c => c.valor), ['Alta', 'Em Desenvolvimento']);
+  assert.deepEqual(r.notas.map(n => n.leads), [1, 0, 0, 1, 0]);
+});
+
+test('análise: profissão junta masculino e feminino', () => {
+  const r = analisar([
+    { status: 'completo', profile: { profissao: 'Engenheira' }, answers: {}, utm: {} },
+    { status: 'parcial', profile: { profissao: 'engenheiro' }, answers: {}, utm: {} },
+  ]);
+  const p = r.perfil.find(d => d.id === 'profissao').itens[0];
+  assert.equal(p.valor, 'Engenheiro(a)');
+  assert.equal(p.total, 2);
+});

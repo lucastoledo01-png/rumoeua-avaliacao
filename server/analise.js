@@ -38,6 +38,8 @@ const DIMENSOES = [
   ['prazo', 'Quando quer se mudar', s => s.profile?.prazoMudanca],
   ['idade', 'Idade', s => faixaIdade(s.profile?.idade)],
   ['visto', 'Visto em análise ao sair ou concluir', s => s.answers?.visto],
+  ['empresario', 'Tem empresa', s => s.profile?.ehEmpresario],
+  ['investir', 'Interesse em investir nos EUA', s => s.profile?.interesseInvestir],
   ['origem', 'Origem (utm_source)', s => s.utm?.utm_source || 'Direto ou sem UTM'],
 ];
 
@@ -47,8 +49,12 @@ function contar(sessoes, pegar, { livre = false } = {}) {
   for (const s of sessoes) {
     const bruto = limpa(pegar(s));
     if (!bruto) { semResposta++; continue; }
-    const chave = livre ? chaveTexto(bruto) : bruto;
+    // Texto livre: junta maiúsculas, acentos e masculino/feminino ("Engenheiro" e "engenheira").
+    const chave = livre ? chaveTexto(bruto).replace(/[oa]$/, '') : bruto;
     const item = mapa.get(chave) || { valor: livre ? capital(bruto) : bruto, total: 0, concluidas: 0 };
+    if (livre && item.total && /[oa]$/i.test(bruto) && item.valor.slice(-1).toLowerCase() !== bruto.slice(-1).toLowerCase() && !item.valor.endsWith('(a)')) {
+      item.valor = item.valor.replace(/[oa]$/i, 'o(a)');
+    }
     item.total++;
     if (s.status === 'completo') item.concluidas++;
     mapa.set(chave, item);
@@ -116,6 +122,28 @@ function porOrigem(sessoes, leads, chave, vazio) {
   return topo.map(i => ({ ...i, conversao: taxa(i.leads, i.conversas) }));
 }
 
+// Tempo de conversa: da primeira resposta salva à última (updated_at - created_at), em minutos.
+// Só conta quem respondeu mais de uma vez; acima de 60 min é aba esquecida aberta e sai da conta.
+const FAIXAS_TEMPO = [['Até 2 min', 2], ['2 a 5 min', 5], ['5 a 10 min', 10], ['10 a 20 min', 20], ['Mais de 20 min', 60]];
+function tempoDeConversa(sessoes) {
+  const minutos = s => (Date.parse(s.updated_at) - Date.parse(s.created_at)) / 60000;
+  const validas = sessoes.map(s => ({ s, m: minutos(s) })).filter(x => Number.isFinite(x.m) && x.m > 0.1 && x.m <= 60);
+  const mediana = lista => { if (!lista.length) return null; const v = [...lista].sort((a, b) => a - b); const k = Math.floor(v.length / 2); return Math.round((v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2) * 10) / 10; };
+  const completas = validas.filter(x => x.s.status === 'completo').map(x => x.m);
+  const parciais = validas.filter(x => x.s.status !== 'completo').map(x => x.m);
+  const faixa = m => FAIXAS_TEMPO.findIndex(([, ate]) => m <= ate);
+  return {
+    medianaCompletas: mediana(completas),
+    medianaParciais: mediana(parciais),
+    faixas: FAIXAS_TEMPO.map(([rotulo], i) => ({
+      rotulo, completas: completas.filter(m => faixa(m) === i).length, parciais: parciais.filter(m => faixa(m) === i).length,
+    })),
+  };
+}
+
+const CLASSES = ['Alta', 'Moderada', 'Em Desenvolvimento', 'Incompatível'];
+const FAIXAS_NOTA = [['0 a 19', 19], ['20 a 39', 39], ['40 a 59', 59], ['60 a 79', 79], ['80 a 100', 100]];
+
 export function analisar(sessoes = [], leads = [], { dias = 0 } = {}) {
   const fimPerguntas = s => s.status === 'completo' || s.answers?.fim === true;
   const qualificados = leads.filter(l => l.partner === 'liv').length;
@@ -141,6 +169,12 @@ export function analisar(sessoes = [], leads = [], { dias = 0 } = {}) {
     origem: porOrigem(sessoes, leads, 'utm_source', 'Direto ou sem UTM'),
     campanha: porOrigem(sessoes, leads, 'utm_campaign', 'Sem campanha'),
     vistos: [...vistoMap.values()].sort((a, b) => b.leads - a.leads),
+    tempo: tempoDeConversa(sessoes),
+    classes: CLASSES.map(c => ({ valor: c, leads: leads.filter(l => l.classificacao === c).length })).filter(c => c.leads),
+    notas: FAIXAS_NOTA.map(([rotulo, ate], i) => ({
+      rotulo,
+      leads: leads.filter(l => { const n = Number(l.score); return Number.isFinite(n) && n <= ate && n > (i ? FAIXAS_NOTA[i - 1][1] : -1); }).length,
+    })),
   };
 }
 

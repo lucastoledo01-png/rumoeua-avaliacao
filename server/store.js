@@ -71,7 +71,7 @@ export function createSupabaseStore({ url, key, fetchImpl = fetch }) {
     async sessoesParaAnalise({ desde } = {}) {
       const out = [];
       for (let offset = 0; offset < 20000; offset += 1000) {
-        let path = `/sessions?select=id,created_at,etapa,status,utm,profile,answers&order=created_at.desc&limit=1000&offset=${offset}`;
+        let path = `/sessions?select=id,created_at,updated_at,etapa,status,utm,profile,answers&order=created_at.desc&limit=1000&offset=${offset}`;
         if (desde) path += `&created_at=gte.${encodeURIComponent(desde)}`;
         const rows = await req('GET', path);
         out.push(...(rows || []));
@@ -80,7 +80,7 @@ export function createSupabaseStore({ url, key, fetchImpl = fetch }) {
       return out;
     },
     async leadsParaAnalise({ desde } = {}) {
-      let path = '/leads?select=id,created_at,session_id,partner,visto,classificacao,utm&order=created_at.desc&limit=5000';
+      let path = '/leads?select=id,created_at,session_id,partner,visto,score,classificacao,utm&order=created_at.desc&limit=5000';
       if (desde) path += `&created_at=gte.${encodeURIComponent(desde)}`;
       return (await req('GET', path)) || [];
     },

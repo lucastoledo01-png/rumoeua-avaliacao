@@ -110,6 +110,16 @@
     .par__barras i { display: block; height: 9px; min-width: 2px; border-radius: 0 4px 4px 0; }
     .tip { position: fixed; z-index: 9; pointer-events: none; background: var(--navy); color: #fff; font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; box-shadow: 0 8px 24px -10px rgba(0,0,0,.5); opacity: 0; transition: opacity 80ms; max-width: 260px; }
     .tip.on { opacity: 1; }
+    .grupo { display: grid; gap: 16px; }
+    .grupo__titulo { margin: 8px 0 -4px; font: 700 13px Inter, sans-serif; color: var(--ink-3); letter-spacing: .02em; }
+    .rosca-box { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .rosca { width: 150px; height: 150px; flex: none; }
+    .rosca__n { font: 700 28px Manrope, Inter, sans-serif; fill: var(--ink); }
+    .rosca__r { font: 12px Inter, sans-serif; fill: var(--ink-3); }
+    .rosca-leg { display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); flex: 1; min-width: 180px; }
+    .rosca-leg p { margin: 0; } .rosca-leg b { color: var(--ink); margin-right: 2px; }
+    .ponto { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 8px; vertical-align: -1px; }
+    .classes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .ver-mais { background: none; border: 0; padding: 0; color: var(--moderado); font: 600 13px Inter, sans-serif; cursor: pointer; }
   </style>
 </head>
@@ -163,6 +173,7 @@ const el = (tag, attrs = {}, ...filhos) => {
 };
 const data = iso => iso ? new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 const COR_CLASSE = { 'Perfil Forte': 'var(--forte)', 'Perfil Moderado': 'var(--moderado)', 'Em Desenvolvimento': 'var(--desenv)', 'Perfil Incompatível': 'var(--incomp)' };
+const COR_CLASSE_NOVA = { 'Alta': 'var(--forte)', 'Moderada': 'var(--moderado)', 'Em Desenvolvimento': 'var(--desenv)', 'Incompatível': 'var(--incomp)' };
 const COR_HUB = { enviado: 'var(--forte)', erro: 'var(--incomp)', pendente: 'var(--desenv)', ignorado: 'var(--ink-3)' };
 const tag = (texto, cor) => texto ? el('span', { class: 'tag', style: `--c:${cor || 'var(--ink-3)'}` }, texto) : '';
 const origem = utm => utm ? [utm.utm_source, utm.utm_medium, utm.utm_campaign].filter(Boolean).join(' / ') : '';
@@ -192,35 +203,53 @@ function barras(itens, { max, rotulo, valor, sub, abandono } = {}) {
 const tip = el('div', { class: 'tip', role: 'tooltip' }); document.body.append(tip);
 document.addEventListener('pointerover', e => { const t = e.target.closest('[data-tip]'); if (!t) { tip.classList.remove('on'); return; } tip.innerHTML = t.dataset.tip; tip.classList.add('on'); });
 document.addEventListener('pointermove', e => { if (!tip.classList.contains('on')) return; const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 16) + 'px'; });
+const minutos = m => m == null ? '-' : m < 1 ? `${Math.round(m * 60)} s` : `${String(Math.round(m * 10) / 10).replace('.', ',')} min`;
 const fmtDia = d => { const [, m, dd] = d.split('-'); return `${dd}/${m}`; };
 const cartao = (titulo, sub, ...filhos) => el('div', { class: 'cartao' }, el('h2', {}, titulo), sub ? el('p', { class: 'sub' }, sub) : null, ...filhos);
 const legenda = (...itens) => el('p', { class: 'legenda' }, itens.map(([cor, txt]) => el('span', { style: `--c:${cor}` }, txt)));
 
-function graficoDiario(dias, largura) {
+// Colunas agrupadas: uma coluna por série em cada grupo, eixo único a partir do zero.
+function colunas(grupos, series, largura, { tip, rotulo, alt = 'Gráfico de colunas', altura = 220 } = {}) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
-  const W = Math.max(300, Math.round(largura || 1000)), H = 220, base = 190, topo = 14;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Conversas e leads por dia');
-  const max = Math.max(1, ...dias.map(d => d.conversas), ...dias.map(d => d.leads));
+  const W = Math.max(280, Math.round(largura || 600)), H = altura, base = H - 30, topo = 14;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', alt);
+  const max = Math.max(1, ...grupos.flatMap(g => series.map(s => s.valor(g))));
   const passo = Math.max(1, Math.ceil(max / 4));
   const y = v => base - (v / (passo * 4)) * (base - topo);
   const mk = (tag, at) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); svg.append(n); return n; };
   for (let v = 0; v <= passo * 4; v += passo) {
-    mk('line', { x1: 32, x2: W, y1: y(v), y2: y(v), stroke: 'var(--grade)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' });
+    mk('line', { x1: 32, x2: W, y1: y(v), y2: y(v), stroke: 'var(--grade)', 'stroke-width': 1 });
     mk('text', { x: 24, y: y(v) + 4, 'text-anchor': 'end' }).textContent = v;
   }
-  const larg = (W - 40) / dias.length;
-  const bw = Math.min(18, Math.max(3, larg / 2 - 4));
-  const cada = Math.ceil(dias.length / Math.max(3, Math.floor(W / 70)));
-  dias.forEach((d, i) => {
+  const larg = (W - 40) / grupos.length;
+  const bw = Math.min(28, Math.max(3, (larg - 10) / series.length - 2));
+  const cada = Math.ceil(grupos.length / Math.max(3, Math.floor(W / 70)));
+  grupos.forEach((g, i) => {
     const cx = 40 + larg * i + larg / 2;
-    mk('rect', { class: 'alvo', x: cx - larg / 2, y: topo, width: larg, height: base - topo, 'data-tip': `<b>${fmtDia(d.dia)}</b><br>${d.conversas} conversas<br>${d.leads} leads (${d.qualificados} qualificados)` });
-    const barra = (v, x, cor) => { if (!v) return; const h = base - y(v); mk('path', { d: `M${x},${base} v${-(h - 3)} q0,-3 3,-3 h${bw - 6} q3,0 3,3 v${h - 3} z`, fill: cor, 'pointer-events': 'none' }); };
-    barra(d.conversas, cx - bw - 1, 'var(--s-conversas)');
-    barra(d.leads, cx + 1, 'var(--s-leads)');
-    if (i % cada === 0 || i === dias.length - 1) mk('text', { x: cx, y: base + 18, 'text-anchor': 'middle' }).textContent = fmtDia(d.dia);
+    mk('rect', { class: 'alvo', x: cx - larg / 2, y: topo, width: larg, height: base - topo, 'data-tip': tip(g) });
+    const x0 = cx - (series.length * (bw + 2)) / 2 + 1;
+    series.forEach((s, k) => {
+      const v = s.valor(g); if (!v) return;
+      const h = base - y(v), x = x0 + k * (bw + 2), r = Math.min(3, h / 2);
+      mk('path', { d: `M${x},${base} v${-(h - r)} q0,${-r} ${r},${-r} h${bw - 2 * r} q${r},0 ${r},${r} v${h - r} z`, fill: s.cor, 'pointer-events': 'none' });
+    });
+    if (i % cada === 0 || i === grupos.length - 1) mk('text', { x: cx, y: base + 18, 'text-anchor': 'middle' }).textContent = rotulo(g);
   });
+  return svg;
+}
+
+// Rosca de duas partes: a fatia em destaque e o resto, com o percentual no meio.
+function rosca(parte, total, cor, rotuloCentro) {
+  const NS = 'http://www.w3.org/2000/svg', R = 54, C = 2 * Math.PI * R;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 140 140'); svg.setAttribute('class', 'rosca'); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `${parte} de ${total}`);
+  const fr = total ? parte / total : 0;
+  svg.innerHTML = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="#E7E2DA" stroke-width="18"/>`
+    + (fr ? `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${cor}" stroke-width="18" stroke-dasharray="${Math.max(0, C * fr - (fr < 1 ? 2 : 0))} ${C}" transform="rotate(-90 70 70)" stroke-linecap="butt"/>` : '')
+    + `<text x="70" y="70" text-anchor="middle" class="rosca__n">${total ? Math.round(fr * 100) : 0}%</text><text x="70" y="90" text-anchor="middle" class="rosca__r">${rotuloCentro}</text>`;
   return svg;
 }
 
@@ -246,6 +275,7 @@ async function carregarVisao() {
       el('div', { class: 'kpi' }, el('b', {}, f[3].n), el('span', {}, 'leads (deixaram contato)'), el('small', {}, `${pct(conv)} das conversas`)),
       el('div', { class: 'kpi' }, el('b', {}, f[4].n), el('span', {}, 'qualificados para a LIV'), el('small', {}, `${pct(a.leadsTotais.taxaQualificacao)} dos leads`)),
       el('div', { class: 'kpi' }, el('b', {}, a.totais.parciais), el('span', {}, 'pararam no meio'), el('small', {}, `${pct(Math.round((100 - a.totais.conclusao) * 10) / 10)} das conversas`)),
+      el('div', { class: 'kpi' }, el('b', {}, minutos(a.tempo.medianaCompletas)), el('span', {}, 'tempo típico até o fim'), el('small', {}, a.tempo.medianaParciais != null ? `quem desiste fica ${minutos(a.tempo.medianaParciais)}` : 'mediana de quem terminou')),
       r.hubspotErro ? el('div', { class: 'kpi alerta' }, el('b', {}, r.hubspotErro), el('span', {}, 'leads com erro no HubSpot'), el('small', {}, 'Abra a aba Leads para reenviar')) : null);
     const funil = cartao('Funil', 'Da primeira mensagem ao lead qualificado. Abaixo de cada barra, quanto passou da etapa anterior.',
       el('div', { class: 'funil' }, f.flatMap((e, i) => [
@@ -256,7 +286,8 @@ async function carregarVisao() {
           el('span', { class: 'funil__val' }, `${pct(e.doTotal)} do total`)),
       ])));
     const diario = cartao('Por dia', 'Passe o mouse sobre um dia para ver os números.',
-      legenda(['var(--s-conversas)', 'Conversas'], ['var(--s-leads)', 'Leads']), el('div', { class: 'dia' }, graficoDiario(a.diario, box.clientWidth - 42)));
+      legenda(['var(--s-conversas)', 'Conversas'], ['var(--s-leads)', 'Leads']), el('div', { class: 'dia' }, colunas(a.diario, [{ cor: 'var(--s-conversas)', valor: d => d.conversas }, { cor: 'var(--s-leads)', valor: d => d.leads }], box.clientWidth - 42,
+        { rotulo: d => fmtDia(d.dia), alt: 'Conversas e leads por dia', tip: d => `<b>${fmtDia(d.dia)}</b><br>${d.conversas} conversas<br>${d.leads} leads (${d.qualificados} qualificados)` })));
     const origem = el('div', { class: 'duas' },
       cartao('De onde vêm (origem)', 'utm_source de quem começou e de quem virou lead.', legenda(['var(--s-conversas)', 'Conversas'], ['var(--s-leads)', 'Leads']), pares(a.origem)),
       cartao('Campanhas', 'utm_campaign, com a conversão de conversa em lead.', legenda(['var(--s-conversas)', 'Conversas'], ['var(--s-leads)', 'Leads']), pares(a.campanha)));
@@ -265,7 +296,38 @@ async function carregarVisao() {
       cartao('Onde mais param', 'A última pergunta vista por quem não terminou.',
         a.abandono.length ? barras(a.abandono.slice(0, 5), { abandono: true, rotulo: i => i.rotulo || i.pergunta || i.etapa, valor: i => `${i.n} (${pct(i.pct)})` }) : el('p', {}, 'Ninguém parou no meio.'),
         el('p', {}, el('button', { class: 'ver-mais', onclick: () => document.querySelector('[data-aba="analise"]').click() }, 'Ver abandono por rota e perfil'))));
-    box.replaceChildren(kpis, funil, diario, origem, fim);
+    const metade = Math.max(280, (box.clientWidth - 16) / (box.clientWidth > 900 ? 2 : 1) - 42);
+    const q = a.leadsTotais;
+    const qualif = el('div', { class: 'duas' },
+      cartao('Qualificação dos leads', 'Qualificado é quem o resultado recomenda para a LIV (nota Alta ou Moderada; no EB-1A, 3 critérios ou mais).',
+        el('div', { class: 'rosca-box' }, rosca(q.qualificados, q.leads, '#ED7739', 'qualificados'),
+          el('div', { class: 'rosca-leg' },
+            el('p', {}, el('span', { class: 'ponto', style: '--c:#ED7739' }), el('b', {}, q.qualificados), ' qualificados para a LIV'),
+            el('p', {}, el('span', { class: 'ponto', style: '--c:#C9C2B6' }), el('b', {}, q.leads - q.qualificados), ' não qualificados (vão para o Instagram)'),
+            a.classes.length ? el('div', { class: 'classes' }, a.classes.map(c => el('span', { class: 'tag', style: `--c:${COR_CLASSE_NOVA[c.valor] || 'var(--ink-3)'}` }, `${c.valor}: ${c.leads}`))) : null))),
+      cartao('Nota dos leads', 'Quantos leads em cada faixa de nota do visto principal (0 a 100).',
+        el('div', { class: 'dia' }, colunas(a.notas, [{ cor: 'var(--navy)', valor: n => n.leads }], metade, { rotulo: n => n.rotulo, alt: 'Leads por faixa de nota', tip: n => `<b>Nota ${n.rotulo}</b><br>${n.leads} leads`, altura: 200 }))));
+    const tempo = cartao('Tempo de conversa', 'Da primeira à última resposta. Azul: chegaram ao fim. Vermelho: pararam no meio.',
+      legenda(['var(--s-conversas)', 'Terminaram'], ['#ec4647', 'Pararam no meio']),
+      el('div', { class: 'dia' }, colunas(a.tempo.faixas, [{ cor: 'var(--s-conversas)', valor: f => f.completas }, { cor: '#ec4647', valor: f => f.parciais }], box.clientWidth - 42,
+        { rotulo: f => f.rotulo, alt: 'Conversas por faixa de tempo', tip: f => `<b>${f.rotulo}</b><br>${f.completas} terminaram<br>${f.parciais} pararam`, altura: 200 })));
+    const dims = Object.fromEntries(a.perfil.map(d => [d.id, d]));
+    const idade = dims.idade;
+    const ORDEM_IDADE = ['Até 24', '25 a 34', '35 a 44', '45 a 54', '55 ou mais'];
+    const idades = ORDEM_IDADE.map(v => idade?.itens.find(i => i.valor === v) || { valor: v, total: 0, concluidas: 0 });
+    const perfilCard = (d, n = 6) => d && d.itens.length ? cartao(d.titulo, d.semResposta ? `${d.semResposta} ainda sem esta resposta.` : null,
+      barras(d.itens.slice(0, n), { rotulo: i => i.valor, valor: i => `${i.total} · ${i.concluidas} terminaram` })) : null;
+    const perfil = el('section', { class: 'grupo' }, el('h2', { class: 'grupo__titulo' }, 'Quem está usando'),
+      el('div', { class: 'duas' },
+        cartao('Idade', 'Azul: todas as conversas. Laranja: quem terminou.', legenda(['var(--s-conversas)', 'Conversas'], ['var(--s-leads)', 'Terminaram']),
+          el('div', { class: 'dia' }, colunas(idades, [{ cor: 'var(--s-conversas)', valor: i => i.total }, { cor: 'var(--s-leads)', valor: i => i.concluidas }], metade,
+            { rotulo: i => i.valor, alt: 'Conversas por faixa de idade', tip: i => `<b>${i.valor} anos</b><br>${i.total} conversas<br>${i.concluidas} terminaram`, altura: 200 }))),
+        perfilCard(dims.formacao)),
+      el('div', { class: 'duas' }, perfilCard(dims.area), perfilCard(dims.profissao, 8)),
+      el('div', { class: 'duas' }, perfilCard(dims.experiencia), perfilCard(dims.prazo)),
+      el('div', { class: 'duas' }, perfilCard(dims.mora), perfilCard(dims.rota)),
+      el('div', { class: 'duas' }, perfilCard(dims.empresario), perfilCard(dims.investir)));
+    box.replaceChildren(kpis, funil, diario, el('h2', { class: 'grupo__titulo' }, 'Resultado'), qualif, tempo, el('h2', { class: 'grupo__titulo' }, 'Origem'), origem, fim, perfil);
   } catch (e) { if (e.message !== 'login') box.replaceChildren(el('p', { class: 'cartao erro' }, 'Não deu para carregar a visão geral.')); }
 }
 
