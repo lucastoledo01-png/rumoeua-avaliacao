@@ -73,6 +73,7 @@ export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultS
 
   // Painel de administração (login com PAINEL_SENHA).
   app.use('/painel', createPainel({ store, syncHubspot, hubspotToken, senha: painelSenha }));
+  app.get(['/admin', '/admin/'], (req, res) => res.redirect(301, '/painel'));
 
   // gzip em HTML, CSS, JS e JSON: o JS da página cai de ~240 KB para ~60 KB no celular.
   app.use(compression());
