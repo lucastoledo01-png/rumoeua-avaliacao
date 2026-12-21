@@ -75,6 +75,42 @@
     .rota { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
     .rota:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
     .rota h3 { font-size: 14px; margin: 0 0 8px; }
+    /* Visão geral */
+    :root { --s-conversas: #257de0; --s-leads: #f47230; --grade: #ECE7DF; }
+    #visao { display: grid; gap: 16px; }
+    #visao[hidden] { display: none; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .kpi { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+    .kpi b { display: block; font: 700 clamp(24px, 6vw, 32px)/1.1 Manrope, Inter, sans-serif; letter-spacing: -.01em; }
+    .kpi span { color: var(--ink-2); font-size: 13px; }
+    .kpi small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 4px; }
+    .kpi.alerta { border-color: var(--incomp); } .kpi.alerta b { color: var(--incomp); }
+    .duas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+    @media (max-width: 640px) { .duas { grid-template-columns: 1fr; } }
+    .funil { display: grid; gap: 4px; }
+    .funil__linha { display: grid; grid-template-columns: 190px minmax(0, 1fr) 120px; align-items: center; gap: 12px; }
+    .funil__rot { font-weight: 600; font-size: 13px; }
+    .funil__trilho { height: 30px; background: #F4F0EA; border-radius: 6px; overflow: hidden; }
+    .funil__trilho i { display: flex; align-items: center; height: 100%; min-width: 3px; background: var(--navy); border-radius: 0 6px 6px 0; color: #fff; font: 700 13px Manrope, Inter, sans-serif; padding-left: 10px; font-style: normal; white-space: nowrap; }
+    .funil__trilho i.qual { background: #ED7739; }
+    .funil__val { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 13px; }
+    .funil__passo { margin-left: 202px; color: var(--ink-3); font-size: 12px; padding: 1px 0 3px 4px; }
+    @media (max-width: 640px) { .funil__linha { grid-template-columns: 1fr auto; } .funil__trilho { grid-column: 1 / -1; } .funil__passo { margin-left: 0; } }
+    .legenda { display: flex; gap: 16px; font-size: 12px; color: var(--ink-2); margin: 0 0 8px; }
+    .legenda span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+    .dia svg { display: block; width: 100%; height: 220px; overflow: visible; }
+    .dia text { font: 11px Inter, sans-serif; fill: var(--ink-3); }
+    .dia rect.alvo { fill: transparent; cursor: default; }
+    .dia rect.alvo:hover { fill: rgba(21,41,64,.05); }
+    .par { display: grid; gap: 12px; }
+    .par__linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 13px; }
+    .par__linha .rot { overflow-wrap: anywhere; font-weight: 600; }
+    .par__linha .val { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .par__barras { grid-column: 1 / -1; display: grid; gap: 2px; }
+    .par__barras i { display: block; height: 9px; min-width: 2px; border-radius: 0 4px 4px 0; }
+    .tip { position: fixed; z-index: 9; pointer-events: none; background: var(--navy); color: #fff; font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; box-shadow: 0 8px 24px -10px rgba(0,0,0,.5); opacity: 0; transition: opacity 80ms; max-width: 260px; }
+    .tip.on { opacity: 1; }
+    .ver-mais { background: none; border: 0; padding: 0; color: var(--moderado); font: 600 13px Inter, sans-serif; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -83,12 +119,12 @@
     <form method="post" action="/painel/sair"><button type="submit">Sair</button></form>
   </header>
   <main>
-    <section class="resumo" id="resumo" aria-label="Resumo"></section>
     <div class="barra">
       <div class="abas" role="tablist">
-        <button role="tab" data-aba="leads" aria-selected="true">Leads</button>
-        <button role="tab" data-aba="parcial" aria-selected="false">Conversas parciais</button>
-        <button role="tab" data-aba="analise" aria-selected="false">Análise</button>
+        <button role="tab" data-aba="visao" aria-selected="true">Visão geral</button>
+        <button role="tab" data-aba="leads" aria-selected="false">Leads</button>
+        <button role="tab" data-aba="parcial" aria-selected="false">Conversas paradas</button>
+        <button role="tab" data-aba="analise" aria-selected="false">Abandono e perfil</button>
       </div>
       <input type="search" id="busca" placeholder="Buscar por nome, e-mail ou WhatsApp" aria-label="Buscar">
       <select id="periodo" aria-label="Período" hidden>
@@ -105,6 +141,7 @@
         <option value="ignorado">Ignorado</option>
       </select>
     </div>
+    <section id="visao" aria-live="polite"></section>
     <section id="analise" hidden aria-live="polite"></section>
     <div class="tabela" id="tabela"><table><thead id="cab"></thead><tbody id="linhas"></tbody></table></div>
     <div class="pag" id="paginacao"><span id="contagem"></span><button id="ant">Anterior</button><button id="prox">Próxima</button></div>
@@ -113,7 +150,7 @@
 
 <script>
 const POR_PAGINA = 50;
-const st = { aba: 'leads', offset: 0, total: 0, q: '', hubspot: '' };
+const st = { aba: 'visao', offset: 0, total: 0, q: '', hubspot: '' };
 const $ = s => document.querySelector(s);
 const el = (tag, attrs = {}, ...filhos) => {
   const n = document.createElement(tag);
@@ -138,18 +175,6 @@ async function api(caminho, opts) {
   return json;
 }
 
-async function carregarResumo() {
-  try {
-    const r = await api('/resumo');
-    const box = $('#resumo'); box.replaceChildren(
-      el('div', { class: 'num' }, el('b', {}, r.leads), el('span', {}, 'leads no total')),
-      el('div', { class: 'num' }, el('b', {}, r.leads7), el('span', {}, 'leads nos últimos 7 dias')),
-      el('div', { class: 'num' }, el('b', {}, r.conversas), el('span', {}, 'conversas iniciadas')),
-      el('div', { class: 'num' }, el('b', {}, r.parciais), el('span', {}, 'pararam no meio')),
-      el('div', { class: 'num' + (r.hubspotErro ? ' alerta' : '') }, el('b', {}, r.hubspotErro), el('span', {}, 'com erro no HubSpot')),
-    );
-  } catch (e) { if (e.message !== 'login') $('#resumo').replaceChildren(el('p', { class: 'erro' }, 'Não deu para ler o resumo.')); }
-}
 
 const pct = n => `${String(n).replace('.', ',')}%`;
 function barras(itens, { max, rotulo, valor, sub, abandono } = {}) {
@@ -161,6 +186,87 @@ function barras(itens, { max, rotulo, valor, sub, abandono } = {}) {
       el('span', { class: 'val' }, valor(i)),
       el('span', { class: 'trilho' }, el('i', { class: abandono ? 'ab' : '', style: `width:${Math.max(2, (n / topo) * 100)}%` })));
   }));
+}
+
+// Dica ao passar o mouse (ou tocar) em qualquer elemento com data-tip.
+const tip = el('div', { class: 'tip', role: 'tooltip' }); document.body.append(tip);
+document.addEventListener('pointerover', e => { const t = e.target.closest('[data-tip]'); if (!t) { tip.classList.remove('on'); return; } tip.innerHTML = t.dataset.tip; tip.classList.add('on'); });
+document.addEventListener('pointermove', e => { if (!tip.classList.contains('on')) return; const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 16) + 'px'; });
+const fmtDia = d => { const [, m, dd] = d.split('-'); return `${dd}/${m}`; };
+const cartao = (titulo, sub, ...filhos) => el('div', { class: 'cartao' }, el('h2', {}, titulo), sub ? el('p', { class: 'sub' }, sub) : null, ...filhos);
+const legenda = (...itens) => el('p', { class: 'legenda' }, itens.map(([cor, txt]) => el('span', { style: `--c:${cor}` }, txt)));
+
+function graficoDiario(dias, largura) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  const W = Math.max(300, Math.round(largura || 1000)), H = 220, base = 190, topo = 14;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Conversas e leads por dia');
+  const max = Math.max(1, ...dias.map(d => d.conversas), ...dias.map(d => d.leads));
+  const passo = Math.max(1, Math.ceil(max / 4));
+  const y = v => base - (v / (passo * 4)) * (base - topo);
+  const mk = (tag, at) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); svg.append(n); return n; };
+  for (let v = 0; v <= passo * 4; v += passo) {
+    mk('line', { x1: 32, x2: W, y1: y(v), y2: y(v), stroke: 'var(--grade)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' });
+    mk('text', { x: 24, y: y(v) + 4, 'text-anchor': 'end' }).textContent = v;
+  }
+  const larg = (W - 40) / dias.length;
+  const bw = Math.min(18, Math.max(3, larg / 2 - 4));
+  const cada = Math.ceil(dias.length / Math.max(3, Math.floor(W / 70)));
+  dias.forEach((d, i) => {
+    const cx = 40 + larg * i + larg / 2;
+    mk('rect', { class: 'alvo', x: cx - larg / 2, y: topo, width: larg, height: base - topo, 'data-tip': `<b>${fmtDia(d.dia)}</b><br>${d.conversas} conversas<br>${d.leads} leads (${d.qualificados} qualificados)` });
+    const barra = (v, x, cor) => { if (!v) return; const h = base - y(v); mk('path', { d: `M${x},${base} v${-(h - 3)} q0,-3 3,-3 h${bw - 6} q3,0 3,3 v${h - 3} z`, fill: cor, 'pointer-events': 'none' }); };
+    barra(d.conversas, cx - bw - 1, 'var(--s-conversas)');
+    barra(d.leads, cx + 1, 'var(--s-leads)');
+    if (i % cada === 0 || i === dias.length - 1) mk('text', { x: cx, y: base + 18, 'text-anchor': 'middle' }).textContent = fmtDia(d.dia);
+  });
+  return svg;
+}
+
+function pares(itens, { max } = {}) {
+  const topo = max ?? Math.max(1, ...itens.map(i => i.conversas ?? i.leads));
+  return el('div', { class: 'par' }, itens.map(i => el('div', { class: 'par__linha', 'data-tip': `<b>${i.valor}</b><br>${i.conversas ?? '-'} conversas<br>${i.leads} leads (${i.qualificados} qualificados)${i.conversao != null ? `<br>${pct(i.conversao)} viraram lead` : ''}` },
+    el('span', { class: 'rot' }, i.valor),
+    el('span', { class: 'val' }, i.conversas != null ? `${i.conversas} conversas · ${i.leads} leads · ${pct(i.conversao)}` : `${i.leads} leads · ${i.qualificados} qualificados`),
+    el('span', { class: 'par__barras' },
+      i.conversas != null ? el('i', { style: `width:${(i.conversas / topo) * 100}%;background:var(--s-conversas)` }) : null,
+      el('i', { style: `width:${(i.leads / topo) * 100}%;background:var(--s-leads)` })))));
+}
+
+async function carregarVisao() {
+  const box = $('#visao');
+  box.replaceChildren(el('p', { class: 'cartao' }, 'Carregando...'));
+  try {
+    const [a, r] = await Promise.all([api('/analise?dias=' + $('#periodo').value), api('/resumo')]);
+    const f = a.funil, conv = f[0].n ? Math.round((f[3].n / f[0].n) * 1000) / 10 : 0;
+    if (!f[0].n && !f[3].n) { box.replaceChildren(el('p', { class: 'cartao' }, 'Nenhuma conversa neste período. Troque o período no seletor acima.')); return; }
+    const kpis = el('div', { class: 'kpis' },
+      el('div', { class: 'kpi' }, el('b', {}, f[0].n), el('span', {}, 'conversas iniciadas'), el('small', {}, `${f[2].n} viram o resultado`)),
+      el('div', { class: 'kpi' }, el('b', {}, f[3].n), el('span', {}, 'leads (deixaram contato)'), el('small', {}, `${pct(conv)} das conversas`)),
+      el('div', { class: 'kpi' }, el('b', {}, f[4].n), el('span', {}, 'qualificados para a LIV'), el('small', {}, `${pct(a.leadsTotais.taxaQualificacao)} dos leads`)),
+      el('div', { class: 'kpi' }, el('b', {}, a.totais.parciais), el('span', {}, 'pararam no meio'), el('small', {}, `${pct(Math.round((100 - a.totais.conclusao) * 10) / 10)} das conversas`)),
+      r.hubspotErro ? el('div', { class: 'kpi alerta' }, el('b', {}, r.hubspotErro), el('span', {}, 'leads com erro no HubSpot'), el('small', {}, 'Abra a aba Leads para reenviar')) : null);
+    const funil = cartao('Funil', 'Da primeira mensagem ao lead qualificado. Abaixo de cada barra, quanto passou da etapa anterior.',
+      el('div', { class: 'funil' }, f.flatMap((e, i) => [
+        i ? el('div', { class: 'funil__passo' }, `↓ ${pct(e.daAnterior)} seguiram`) : null,
+        el('div', { class: 'funil__linha', 'data-tip': `<b>${e.etapa}</b><br>${e.n} pessoas<br>${pct(e.doTotal)} de quem iniciou` },
+          el('span', { class: 'funil__rot' }, e.etapa),
+          el('span', { class: 'funil__trilho' }, el('i', { class: i === 4 ? 'qual' : '', style: `width:${Math.max(e.doTotal, 1)}%` }, e.n)),
+          el('span', { class: 'funil__val' }, `${pct(e.doTotal)} do total`)),
+      ])));
+    const diario = cartao('Por dia', 'Passe o mouse sobre um dia para ver os números.',
+      legenda(['var(--s-conversas)', 'Conversas'], ['var(--s-leads)', 'Leads']), el('div', { class: 'dia' }, graficoDiario(a.diario, box.clientWidth - 42)));
+    const origem = el('div', { class: 'duas' },
+      cartao('De onde vêm (origem)', 'utm_source de quem começou e de quem virou lead.', legenda(['var(--s-conversas)', 'Conversas'], ['var(--s-leads)', 'Leads']), pares(a.origem)),
+      cartao('Campanhas', 'utm_campaign, com a conversão de conversa em lead.', legenda(['var(--s-conversas)', 'Conversas'], ['var(--s-leads)', 'Leads']), pares(a.campanha)));
+    const fim = el('div', { class: 'duas' },
+      cartao('Visto principal dos leads', 'Quantos leads por visto e quantos foram qualificados para a LIV.', a.vistos.length ? pares(a.vistos) : el('p', {}, 'Nenhum lead neste período.')),
+      cartao('Onde mais param', 'A última pergunta vista por quem não terminou.',
+        a.abandono.length ? barras(a.abandono.slice(0, 5), { abandono: true, rotulo: i => i.rotulo || i.pergunta || i.etapa, valor: i => `${i.n} (${pct(i.pct)})` }) : el('p', {}, 'Ninguém parou no meio.'),
+        el('p', {}, el('button', { class: 'ver-mais', onclick: () => document.querySelector('[data-aba="analise"]').click() }, 'Ver abandono por rota e perfil'))));
+    box.replaceChildren(kpis, funil, diario, origem, fim);
+  } catch (e) { if (e.message !== 'login') box.replaceChildren(el('p', { class: 'cartao erro' }, 'Não deu para carregar a visão geral.')); }
 }
 
 async function carregarAnalise() {
@@ -195,10 +301,10 @@ async function carregarAnalise() {
 }
 
 async function carregarLista() {
-  const analise = st.aba === 'analise';
-  $('#analise').hidden = !analise; $('#tabela').hidden = analise; $('#paginacao').hidden = analise;
-  $('#busca').hidden = analise; $('#periodo').hidden = !analise;
-  if (analise) { $('#hubspot').hidden = true; return carregarAnalise(); }
+  const visao = st.aba === 'visao', analise = st.aba === 'analise', grafico = visao || analise;
+  $('#visao').hidden = !visao; $('#analise').hidden = !analise; $('#tabela').hidden = grafico; $('#paginacao').hidden = grafico;
+  $('#busca').hidden = grafico; $('#periodo').hidden = !grafico;
+  if (grafico) { $('#hubspot').hidden = true; return visao ? carregarVisao() : carregarAnalise(); }
   const leads = st.aba === 'leads';
   $('#hubspot').hidden = !leads;
   $('#busca').placeholder = leads ? 'Buscar por nome, e-mail ou WhatsApp' : 'Buscar por nome';
@@ -254,7 +360,7 @@ async function abrirLead(id) {
       lead.hubspot_error ? el('p', { class: 'erro' }, lead.hubspot_error) : null,
       lead.hubspot_status === 'enviado' ? null : el('button', { class: 'acao principal', onclick: async ev => {
         ev.target.disabled = true; ev.target.textContent = 'Enviando...';
-        try { await api(`/leads/${encodeURIComponent(lead.id)}/hubspot`, { method: 'POST' }); await abrirLead(lead.id); carregarLista(); carregarResumo(); }
+        try { await api(`/leads/${encodeURIComponent(lead.id)}/hubspot`, { method: 'POST' }); await abrirLead(lead.id); carregarLista(); }
         catch { ev.target.disabled = false; ev.target.textContent = 'Falhou. Tentar de novo'; }
       } }, 'Reenviar ao HubSpot'));
     abrirPainel(
@@ -296,12 +402,11 @@ document.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click',
 }));
 let espera;
 $('#busca').addEventListener('input', e => { clearTimeout(espera); espera = setTimeout(() => { st.q = e.target.value; st.offset = 0; carregarLista(); }, 300); });
-$('#periodo').addEventListener('change', carregarAnalise);
+$('#periodo').addEventListener('change', () => (st.aba === 'visao' ? carregarVisao() : carregarAnalise()));
 $('#hubspot').addEventListener('change', e => { st.hubspot = e.target.value; st.offset = 0; carregarLista(); });
 $('#ant').addEventListener('click', () => { st.offset = Math.max(0, st.offset - POR_PAGINA); carregarLista(); });
 $('#prox').addEventListener('click', () => { st.offset += POR_PAGINA; carregarLista(); });
 
-carregarResumo();
 carregarLista();
 </script>
 </body>

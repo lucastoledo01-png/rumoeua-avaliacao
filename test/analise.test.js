@@ -27,3 +27,19 @@ test('análise: sem conversas não quebra', () => {
   assert.equal(r.totais.iniciadas, 0);
   assert.deepEqual(r.abandono, []);
 });
+
+test('análise: funil, origem e série diária', () => {
+  const agora = new Date().toISOString();
+  const r = analisar([
+    { status: 'completo', created_at: agora, profile: { caminhoPrincipal: 'A' }, answers: {}, utm: { utm_source: 'instagram', utm_campaign: 'feed' } },
+    { status: 'parcial', created_at: agora, profile: { caminhoPrincipal: 'A' }, answers: { fim: true }, utm: { utm_source: 'instagram' } },
+    { status: 'parcial', created_at: agora, profile: {}, answers: {}, utm: {} },
+  ], [{ created_at: agora, partner: 'liv', visto: 'EB-2 NIW', utm: { utm_source: 'instagram', utm_campaign: 'feed' } }], { dias: 7 });
+  assert.deepEqual(r.funil.map(f => f.n), [3, 2, 2, 1, 1]);
+  assert.equal(r.funil[3].daAnterior, 50);
+  const ig = r.origem.find(o => o.valor === 'instagram');
+  assert.deepEqual([ig.conversas, ig.leads, ig.qualificados, ig.conversao], [2, 1, 1, 50]);
+  assert.equal(r.diario.at(-1).conversas, 3);
+  assert.equal(r.diario.at(-1).leads, 1);
+  assert.equal(r.vistos[0].valor, 'EB-2 NIW');
+});

@@ -79,6 +79,11 @@ export function createSupabaseStore({ url, key, fetchImpl = fetch }) {
       }
       return out;
     },
+    async leadsParaAnalise({ desde } = {}) {
+      let path = '/leads?select=id,created_at,session_id,partner,visto,classificacao,utm&order=created_at.desc&limit=5000';
+      if (desde) path += `&created_at=gte.${encodeURIComponent(desde)}`;
+      return (await req('GET', path)) || [];
+    },
     async resumo() {
       const desde = new Date(Date.now() - 7 * 864e5).toISOString();
       const [conversas, parciais, leads, leads7, hubspotErro] = await Promise.all([
@@ -170,6 +175,9 @@ function painelDoArquivo(path) {
     async getSession(id) { return (await ler()).sessions.find(s => s.id === id) ?? null; },
     async sessoesParaAnalise({ desde } = {}) {
       return (await ler()).sessions.filter(s => !desde || String(s.created_at) >= desde);
+    },
+    async leadsParaAnalise({ desde } = {}) {
+      return (await ler()).leads.filter(l => !desde || String(l.created_at) >= desde);
     },
     async resumo() {
       const { sessions, leads } = await ler();

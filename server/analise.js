@@ -81,7 +81,70 @@ function abandono(parciais) {
     }));
 }
 
-export function analisar(sessoes = []) {
+// Dia no fuso de Brasília (AAAA-MM-DD), para a série diária.
+const diaBR = iso => new Date(new Date(iso).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
+
+function serieDiaria(sessoes, leads, dias) {
+  const datas = [...sessoes, ...leads].map(x => x.created_at).filter(Boolean).map(diaBR).sort();
+  if (!datas.length) return [];
+  const hoje = diaBR(new Date().toISOString());
+  const corte = dias ? diaBR(new Date(Date.now() - (dias - 1) * 864e5).toISOString()) : datas[0];
+  const mapa = new Map();
+  // Um ponto por dia, do primeiro dia com dados (ou do início do período) até hoje.
+  for (let d = Date.parse(`${corte > datas[0] ? corte : datas[0]}T00:00:00Z`); ; d += 864e5) {
+    const dia = new Date(d).toISOString().slice(0, 10);
+    if (dia > hoje || mapa.size >= 400) break;
+    mapa.set(dia, { dia, conversas: 0, leads: 0, qualificados: 0 });
+  }
+  for (const s of sessoes) { const d = mapa.get(diaBR(s.created_at)); if (d) d.conversas++; }
+  for (const l of leads) {
+    const d = mapa.get(diaBR(l.created_at));
+    if (d) { d.leads++; if (l.partner === 'liv') d.qualificados++; }
+  }
+  return [...mapa.values()];
+}
+
+function porOrigem(sessoes, leads, chave, vazio) {
+  const mapa = new Map();
+  const item = v => { const k = limpa(v) || vazio; if (!mapa.has(k)) mapa.set(k, { valor: k, conversas: 0, leads: 0, qualificados: 0 }); return mapa.get(k); };
+  for (const s of sessoes) item(s.utm?.[chave]).conversas++;
+  for (const l of leads) { const i = item(l.utm?.[chave]); i.leads++; if (l.partner === 'liv') i.qualificados++; }
+  const itens = [...mapa.values()].sort((a, b) => b.conversas - a.conversas || b.leads - a.leads);
+  const topo = itens.slice(0, 8);
+  const resto = itens.slice(8);
+  if (resto.length) topo.push(resto.reduce((o, i) => ({ ...o, conversas: o.conversas + i.conversas, leads: o.leads + i.leads, qualificados: o.qualificados + i.qualificados }), { valor: `Outros (${resto.length})`, conversas: 0, leads: 0, qualificados: 0 }));
+  return topo.map(i => ({ ...i, conversao: taxa(i.leads, i.conversas) }));
+}
+
+export function analisar(sessoes = [], leads = [], { dias = 0 } = {}) {
+  const fimPerguntas = s => s.status === 'completo' || s.answers?.fim === true;
+  const qualificados = leads.filter(l => l.partner === 'liv').length;
+  const etapasFunil = [
+    ['Iniciaram a conversa', sessoes.length],
+    ['Escolheram um caminho', sessoes.filter(s => limpa(s.profile?.caminhoPrincipal)).length],
+    ['Viram o resultado', sessoes.filter(fimPerguntas).length],
+    ['Deixaram o contato', leads.length],
+    ['Qualificados para a LIV', qualificados],
+  ];
+  const funil = etapasFunil.map(([etapa, n], i) => ({
+    etapa, n,
+    doTotal: taxa(n, etapasFunil[0][1]),
+    daAnterior: i ? taxa(n, etapasFunil[i - 1][1]) : 100,
+  }));
+  const vistoMap = new Map();
+  for (const l of leads) { const v = limpa(l.visto) || 'Sem perfil definido'; const o = vistoMap.get(v) || { valor: v, leads: 0, qualificados: 0 }; o.leads++; if (l.partner === 'liv') o.qualificados++; vistoMap.set(v, o); }
+  return {
+    ...analisarSessoes(sessoes),
+    funil,
+    leadsTotais: { leads: leads.length, qualificados, taxaQualificacao: taxa(qualificados, leads.length) },
+    diario: serieDiaria(sessoes, leads, dias),
+    origem: porOrigem(sessoes, leads, 'utm_source', 'Direto ou sem UTM'),
+    campanha: porOrigem(sessoes, leads, 'utm_campaign', 'Sem campanha'),
+    vistos: [...vistoMap.values()].sort((a, b) => b.leads - a.leads),
+  };
+}
+
+function analisarSessoes(sessoes = []) {
   const concluidas = sessoes.filter(s => s.status === 'completo');
   const parciais = sessoes.filter(s => s.status !== 'completo');
   const rotas = new Map();

@@ -356,7 +356,7 @@ function salvarParcial({ agora = false } = {}) {
     const s = S();
     const body = {
       sessionId: sessionId(), step: s.step, nomeCompleto: s.profile.nomeCompleto ?? '',
-      profile: s.profile, vistos: s.vistos, visto: s.visto, utm: utmParams(), pergunta: ultimaFala.slice(0, 300),
+      profile: s.profile, vistos: s.vistos, visto: s.visto, utm: utmParams(), pergunta: ultimaFala.slice(0, 300), fim: !!state.final,
     };
     fetch('/api/session', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true,

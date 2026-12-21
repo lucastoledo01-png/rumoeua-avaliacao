@@ -82,7 +82,8 @@ export function createPainel({ store, syncHubspot, hubspotToken, senha, agora = 
   api.get('/analise', tratar(async (req, res) => {
     const dias = [7, 30, 90, 0].includes(Number(req.query.dias)) ? Number(req.query.dias) : 30;
     const desde = dias ? new Date(agora() - dias * 864e5).toISOString() : null;
-    res.json({ ok: true, dias, ...analisar(await store.sessoesParaAnalise({ desde })) });
+    const [sessoes, leads] = await Promise.all([store.sessoesParaAnalise({ desde }), store.leadsParaAnalise({ desde })]);
+    res.json({ ok: true, dias, ...analisar(sessoes, leads, { dias }) });
   }));
   api.get('/leads', tratar(async (req, res) => {
     res.json({ ok: true, ...(await store.listLeads({ ...pagina(req.query), hubspot: String(req.query.hubspot || '') })) });
