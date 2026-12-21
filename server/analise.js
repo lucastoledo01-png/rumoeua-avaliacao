@@ -152,8 +152,8 @@ export function analisar(sessoes = [], leads = [], { dias = 0, de = null, ate = 
   const etapasFunil = [
     ['Iniciaram a conversa', sessoes.length],
     ['Escolheram um caminho', sessoes.filter(s => limpa(s.profile?.caminhoPrincipal)).length],
-    ['Viram o resultado', sessoes.filter(fimPerguntas).length],
-    ['Deixaram o contato', leads.length],
+    ['Responderam tudo', sessoes.filter(fimPerguntas).length],
+    ['Deixaram o contato e viram o resultado', leads.length],
     ['Qualificados para a LIV', qualificados],
   ];
   const funil = etapasFunil.map(([etapa, n], i) => ({
@@ -161,11 +161,24 @@ export function analisar(sessoes = [], leads = [], { dias = 0, de = null, ate = 
     doTotal: taxa(n, etapasFunil[0][1]),
     daAnterior: i ? taxa(n, etapasFunil[i - 1][1]) : 100,
   }));
+  // Taxas de conversão. O resultado só abre depois do contato: quem respondeu tudo chegou ao formulário.
+  const iniciaram = sessoes.length;
+  const chegaramNoContato = Math.max(sessoes.filter(fimPerguntas).length, leads.length);
+  const taxas = {
+    inicioAoContato: taxa(leads.length, iniciaram),
+    inicioAoFim: taxa(chegaramNoContato, iniciaram),
+    abandonoNoContato: taxa(chegaramNoContato - leads.length, chegaramNoContato),
+    pararamNoContato: chegaramNoContato - leads.length,
+    chegaramNoContato,
+    contatoAQualificado: taxa(qualificados, leads.length),
+    inicioAQualificado: taxa(qualificados, iniciaram),
+  };
   const vistoMap = new Map();
   for (const l of leads) { const v = limpa(l.visto) || 'Sem perfil definido'; const o = vistoMap.get(v) || { valor: v, leads: 0, qualificados: 0 }; o.leads++; if (l.partner === 'liv') o.qualificados++; vistoMap.set(v, o); }
   return {
     ...analisarSessoes(sessoes),
     funil,
+    taxas,
     leadsTotais: { leads: leads.length, qualificados, taxaQualificacao: taxa(qualificados, leads.length) },
     diario: serieDiaria(sessoes, leads, { dias, de, ate }),
     origem: porOrigem(sessoes, leads, 'utm_source', 'Direto ou sem UTM'),

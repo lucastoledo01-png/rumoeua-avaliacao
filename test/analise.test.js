@@ -74,3 +74,12 @@ test('análise: série diária respeita data inicial e final', () => {
   const r = analisar([{ status: 'parcial', created_at: '2026-12-19T15:00:00Z', profile: {}, answers: {}, utm: {} }], [], { de: '2026-12-18', ate: '2026-12-20' });
   assert.deepEqual(r.diario.map(d => [d.dia, d.conversas]), [['2026-12-18', 0], ['2026-12-19', 1], ['2026-12-20', 0]]);
 });
+
+test('análise: taxas de conversão', () => {
+  const s = (o = {}) => ({ status: 'parcial', profile: {}, answers: {}, utm: {}, ...o });
+  const r = analisar([s(), s(), s({ answers: { fim: true } }), s({ status: 'completo' })], [{ partner: 'liv', utm: {} }]);
+  assert.equal(r.taxas.inicioAoContato, 25);
+  assert.equal(r.taxas.inicioAoFim, 50);
+  assert.equal(r.taxas.abandonoNoContato, 50);
+  assert.equal(r.taxas.contatoAQualificado, 100);
+});
