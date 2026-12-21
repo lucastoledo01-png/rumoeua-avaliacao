@@ -158,6 +158,8 @@
     <div class="barra">
       <input type="search" id="busca" placeholder="Buscar por nome, e-mail ou WhatsApp" aria-label="Buscar">
       <select id="periodo" aria-label="Período" hidden>
+        <option value="hoje">Hoje</option>
+        <option value="ontem">Ontem</option>
         <option value="7">Últimos 7 dias</option>
         <option value="30" selected>Últimos 30 dias</option>
         <option value="90">Últimos 90 dias</option>
@@ -288,9 +290,14 @@ function pares(itens, { max } = {}) {
       el('i', { style: `width:${(i.leads / topo) * 100}%;background:var(--s-leads)` })))));
 }
 
-// Período escolhido: atalhos (7, 30, 90 dias, tudo) ou datas de/até.
+// Período escolhido: atalhos ou datas de/até, sempre em dias inteiros no horário de Brasília.
+// Hoje e ontem são um dia só. 7, 30 e 90 dias param em ontem (não contam o dia em curso).
+const diaBR = (atras = 0) => new Date(Date.now() - 3 * 3600e3 - atras * 864e5).toISOString().slice(0, 10);
 function periodo() {
   const v = $('#periodo').value;
+  if (v === 'hoje') return `de=${diaBR(0)}&ate=${diaBR(0)}`;
+  if (v === 'ontem') return `de=${diaBR(1)}&ate=${diaBR(1)}`;
+  if (['7', '30', '90'].includes(v)) return `de=${diaBR(Number(v))}&ate=${diaBR(1)}`;
   if (v !== 'personalizado') return 'dias=' + v;
   const qs = new URLSearchParams();
   if ($('#de').value) qs.set('de', $('#de').value);
@@ -523,9 +530,8 @@ $('#periodo').addEventListener('change', () => {
   const pers = $('#periodo').value === 'personalizado';
   $('#datas').hidden = !pers;
   if (pers && !$('#de').value) {
-    const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-    $('#ate').value = hoje;
-    $('#de').value = new Date(Date.now() - 3 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10);
+    $('#ate').value = diaBR(1);
+    $('#de').value = diaBR(7);
   }
   recarregarGraficos();
 });
