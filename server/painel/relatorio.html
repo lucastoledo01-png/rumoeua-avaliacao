@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Relatório do lead | Painel VisaFit</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    html, body { background: #0B1626 !important; margin: 0; }
+    .topo { display: flex; align-items: center; gap: 12px; max-width: 560px; margin: 0 auto; padding: 16px 16px 0; color: #fff; font: 600 14px Inter, system-ui, sans-serif; }
+    .topo a { color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 6px 14px; }
+    .topo span { opacity: .7; margin-left: auto; font-weight: 500; font-size: 13px; }
+    .palco { max-width: 560px; margin: 0 auto; padding: 16px; }
+    .palco #report { display: block !important; position: static !important; max-height: none !important; overflow: visible !important; margin: 0 !important; }
+    .palco #report.vf-dark { background: linear-gradient(180deg, #0F1E33 0%, #0A1424 100%) !important; border-radius: 24px !important; padding: 24px 20px 28px !important; }
+    .palco .report-lock__pill, .palco .cta-box { display: none !important; }
+    .palco .report-lock__body { filter: none !important; pointer-events: auto !important; }
+    .aviso { color: #fff; text-align: center; padding: 48px 16px; font: 15px Inter, system-ui, sans-serif; }
+    @media print { .topo { display: none; } .palco { padding: 0; max-width: none; } }
+  </style>
+</head>
+<body data-view="flow" data-pane="report">
+  <div class="topo"><a href="/painel">Voltar ao painel</a><span id="quem"></span></div>
+  <div id="toasts" hidden></div>
+  <main class="palco" id="palco"><p class="aviso">Montando o relatório...</p></main>
+<script type="module">
+const id = decodeURIComponent(location.pathname.split('/').pop());
+const palco = document.getElementById('palco');
+try {
+  const [resp, pagina] = await Promise.all([
+    fetch('/painel/api/leads/' + encodeURIComponent(id)).then(r => { if (r.status === 401) location.href = '/painel'; return r.json(); }),
+    fetch('/avaliacao').then(r => r.text()),
+  ]);
+  const lead = resp.lead;
+  if (!lead) throw new Error('lead');
+  // O mesmo relatório do site: a marcação vem da página da avaliação, o cálculo dos mesmos módulos.
+  const doc = new DOMParser().parseFromString(pagina, 'text/html');
+  palco.replaceChildren(document.importNode(doc.getElementById('report'), true));
+  const [{ createReport }, R, D] = await Promise.all([import('/js/report.js'), import('/js/resultado.js'), import('/js/diagnostico.js')]);
+  const d = lead.diagnosis || {};
+  const S = { profile: lead.profile || {}, vistos: d.vistos || [], visto: d.visto ?? null, _semPerfil: d.semPerfil === true };
+  const final = D.montarResultado(S);
+  const notas = R.notasDoPerfil(S, final);
+  const badges = R.badgesDoPerfil(S, notas);
+  const report = createReport(document.getElementById('report'));
+  for (const [c, v] of Object.entries(R.camposDoPerfil(S))) report.setField(c, v || '');
+  report.update(notas, badges);
+  if (notas.top) report.revealPath(notas.top);
+  report.setDiagnosis(R.diagnosticoDoPerfil(S, { final, ...notas }));
+  report.unlockReport();
+  const pdf = document.getElementById('report-pdf');
+  if (pdf) { pdf.hidden = false; pdf.onclick = () => print(); }
+  const data = new Date(lead.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  document.getElementById('quem').textContent = `${lead.nome} · ${data}`;
+  document.title = `${lead.nome} | Relatório VisaFit`;
+} catch (e) {
+  palco.innerHTML = '<p class="aviso">Não deu para montar o relatório deste lead.</p>';
+  console.error(e);
+}
+</script>
+</body>
+</html>

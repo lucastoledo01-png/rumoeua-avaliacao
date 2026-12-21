@@ -47,6 +47,8 @@ export function createPainel({ store, syncHubspot, hubspotToken, senha, agora = 
   });
 
   router.get('/', (req, res) => res.sendFile(join(PAGINAS, autenticado(req) ? 'painel.html' : 'entrar.html')));
+  // Relatório do lead, remontado das respostas guardadas com o mesmo código do site (nada a mais salvo).
+  router.get('/relatorio/:id', (req, res) => (autenticado(req) ? res.sendFile(join(PAGINAS, 'relatorio.html')) : res.redirect(303, '/painel')));
 
   router.post('/entrar', express.urlencoded({ extended: false, limit: '2kb' }), (req, res) => {
     const ip = ipDe(req);
@@ -80,6 +82,16 @@ export function createPainel({ store, syncHubspot, hubspotToken, senha, agora = 
   api.get('/resumo', tratar(async (req, res) => res.json({ ok: true, ...(await store.resumo()) })));
   // Análise: dias=7|30|90|0 (0 = tudo).
   api.get('/analise', tratar(async (req, res) => {
+    // Período: de/ate (AAAA-MM-DD, dias inteiros no horário de Brasília) ou dias=7|30|90|0 (0 = tudo).
+    const DATA = /^\d{4}-\d{2}-\d{2}$/;
+    const de = DATA.test(req.query.de) ? req.query.de : null;
+    const ate = DATA.test(req.query.ate) ? req.query.ate : null;
+    if (de || ate) {
+      const inicio = de ? new Date(`${de}T00:00:00-03:00`).toISOString() : null;
+      const fim = ate ? new Date(`${ate}T23:59:59.999-03:00`).toISOString() : null;
+      const [sessoes, leads] = await Promise.all([store.sessoesParaAnalise({ desde: inicio, ate: fim }), store.leadsParaAnalise({ desde: inicio, ate: fim })]);
+      return res.json({ ok: true, de, ate, ...analisar(sessoes, leads, { de, ate }) });
+    }
     const dias = [7, 30, 90, 0].includes(Number(req.query.dias)) ? Number(req.query.dias) : 30;
     const desde = dias ? new Date(agora() - dias * 864e5).toISOString() : null;
     const [sessoes, leads] = await Promise.all([store.sessoesParaAnalise({ desde }), store.leadsParaAnalise({ desde })]);

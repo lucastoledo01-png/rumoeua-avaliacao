@@ -90,14 +90,16 @@ function abandono(parciais) {
 // Dia no fuso de Brasília (AAAA-MM-DD), para a série diária.
 const diaBR = iso => new Date(new Date(iso).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
 
-function serieDiaria(sessoes, leads, dias) {
+function serieDiaria(sessoes, leads, { dias, de, ate } = {}) {
   const datas = [...sessoes, ...leads].map(x => x.created_at).filter(Boolean).map(diaBR).sort();
-  if (!datas.length) return [];
-  const hoje = diaBR(new Date().toISOString());
-  const corte = dias ? diaBR(new Date(Date.now() - (dias - 1) * 864e5).toISOString()) : datas[0];
+  if (!datas.length && !de) return [];
+  const hojeBR = diaBR(new Date().toISOString());
+  const hoje = ate && ate < hojeBR ? ate : hojeBR;
+  const corte = de || (dias ? diaBR(new Date(Date.now() - (dias - 1) * 864e5).toISOString()) : datas[0]);
   const mapa = new Map();
   // Um ponto por dia, do primeiro dia com dados (ou do início do período) até hoje.
-  for (let d = Date.parse(`${corte > datas[0] ? corte : datas[0]}T00:00:00Z`); ; d += 864e5) {
+  const primeiro = de || !datas.length ? corte : (corte > datas[0] ? corte : datas[0]);
+  for (let d = Date.parse(`${primeiro}T00:00:00Z`); ; d += 864e5) {
     const dia = new Date(d).toISOString().slice(0, 10);
     if (dia > hoje || mapa.size >= 400) break;
     mapa.set(dia, { dia, conversas: 0, leads: 0, qualificados: 0 });
@@ -144,7 +146,7 @@ function tempoDeConversa(sessoes) {
 const CLASSES = ['Alta', 'Moderada', 'Em Desenvolvimento', 'Incompatível'];
 const FAIXAS_NOTA = [['0 a 19', 19], ['20 a 39', 39], ['40 a 59', 59], ['60 a 79', 79], ['80 a 100', 100]];
 
-export function analisar(sessoes = [], leads = [], { dias = 0 } = {}) {
+export function analisar(sessoes = [], leads = [], { dias = 0, de = null, ate = null } = {}) {
   const fimPerguntas = s => s.status === 'completo' || s.answers?.fim === true;
   const qualificados = leads.filter(l => l.partner === 'liv').length;
   const etapasFunil = [
@@ -165,7 +167,7 @@ export function analisar(sessoes = [], leads = [], { dias = 0 } = {}) {
     ...analisarSessoes(sessoes),
     funil,
     leadsTotais: { leads: leads.length, qualificados, taxaQualificacao: taxa(qualificados, leads.length) },
-    diario: serieDiaria(sessoes, leads, dias),
+    diario: serieDiaria(sessoes, leads, { dias, de, ate }),
     origem: porOrigem(sessoes, leads, 'utm_source', 'Direto ou sem UTM'),
     campanha: porOrigem(sessoes, leads, 'utm_campaign', 'Sem campanha'),
     vistos: [...vistoMap.values()].sort((a, b) => b.leads - a.leads),

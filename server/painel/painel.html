@@ -25,9 +25,16 @@
     .num span { color: var(--ink-2); font-size: 13px; }
     .num.alerta b { color: var(--incomp); }
     .barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .abas { display: flex; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
-    .abas button { border: 0; background: transparent; border-radius: 999px; padding: 7px 16px; font: 600 13px Inter, sans-serif; color: var(--ink-2); cursor: pointer; }
-    .abas button[aria-selected="true"] { background: var(--navy); color: #fff; }
+    .abas { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+    .abas button { border: 0; background: transparent; border-radius: 999px; padding: 8px 14px; font: 600 13px Inter, sans-serif; color: rgba(255,255,255,.72); cursor: pointer; white-space: nowrap; }
+    .abas button:hover { color: #fff; background: rgba(255,255,255,.08); }
+    .abas button[aria-selected="true"] { background: #fff; color: var(--navy); }
+    .abas button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .datas { display: inline-flex; gap: 8px; align-items: center; }
+    .datas[hidden] { display: none; }
+    .datas label { display: inline-flex; gap: 6px; align-items: center; color: var(--ink-2); font-size: 13px; }
+    .datas input { padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; font: inherit; background: #fff; }
+    @media (max-width: 760px) { header { flex-wrap: wrap; } header nav { order: 3; width: 100%; } }
     input[type=search], select { padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; font: inherit; background: #fff; min-width: 320px; }
     select { min-width: 0; }
     .tabela { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: auto; }
@@ -126,23 +133,28 @@
 <body>
   <header>
     <h1>Painel VisaFit</h1>
+    <nav class="abas" role="tablist">
+      <button role="tab" data-aba="visao" aria-selected="true">Visão geral</button>
+      <button role="tab" data-aba="leads" aria-selected="false">Leads</button>
+      <button role="tab" data-aba="parcial" aria-selected="false">Conversas paradas</button>
+      <button role="tab" data-aba="analise" aria-selected="false">Abandono e perfil</button>
+    </nav>
     <form method="post" action="/painel/sair"><button type="submit">Sair</button></form>
   </header>
   <main>
     <div class="barra">
-      <div class="abas" role="tablist">
-        <button role="tab" data-aba="visao" aria-selected="true">Visão geral</button>
-        <button role="tab" data-aba="leads" aria-selected="false">Leads</button>
-        <button role="tab" data-aba="parcial" aria-selected="false">Conversas paradas</button>
-        <button role="tab" data-aba="analise" aria-selected="false">Abandono e perfil</button>
-      </div>
       <input type="search" id="busca" placeholder="Buscar por nome, e-mail ou WhatsApp" aria-label="Buscar">
       <select id="periodo" aria-label="Período" hidden>
         <option value="7">Últimos 7 dias</option>
         <option value="30" selected>Últimos 30 dias</option>
         <option value="90">Últimos 90 dias</option>
         <option value="0">Tudo</option>
+        <option value="personalizado">Escolher datas</option>
       </select>
+      <span id="datas" class="datas" hidden>
+        <label>De <input type="date" id="de"></label>
+        <label>Até <input type="date" id="ate"></label>
+      </span>
       <select id="hubspot" aria-label="Status no HubSpot">
         <option value="">HubSpot: todos</option>
         <option value="enviado">Enviado</option>
@@ -263,11 +275,22 @@ function pares(itens, { max } = {}) {
       el('i', { style: `width:${(i.leads / topo) * 100}%;background:var(--s-leads)` })))));
 }
 
+// Período escolhido: atalhos (7, 30, 90 dias, tudo) ou datas de/até.
+function periodo() {
+  const v = $('#periodo').value;
+  if (v !== 'personalizado') return 'dias=' + v;
+  const qs = new URLSearchParams();
+  if ($('#de').value) qs.set('de', $('#de').value);
+  if ($('#ate').value) qs.set('ate', $('#ate').value);
+  return qs.toString() || 'dias=0';
+}
+const recarregarGraficos = () => (st.aba === 'visao' ? carregarVisao() : carregarAnalise());
+
 async function carregarVisao() {
   const box = $('#visao');
   box.replaceChildren(el('p', { class: 'cartao' }, 'Carregando...'));
   try {
-    const [a, r] = await Promise.all([api('/analise?dias=' + $('#periodo').value), api('/resumo')]);
+    const [a, r] = await Promise.all([api('/analise?' + periodo()), api('/resumo')]);
     const f = a.funil, conv = f[0].n ? Math.round((f[3].n / f[0].n) * 1000) / 10 : 0;
     if (!f[0].n && !f[3].n) { box.replaceChildren(el('p', { class: 'cartao' }, 'Nenhuma conversa neste período. Troque o período no seletor acima.')); return; }
     const kpis = el('div', { class: 'kpis' },
@@ -335,7 +358,7 @@ async function carregarAnalise() {
   const box = $('#analise');
   box.replaceChildren(el('p', { class: 'cartao' }, 'Carregando...'));
   try {
-    const a = await api('/analise?dias=' + $('#periodo').value);
+    const a = await api('/analise?' + periodo());
     const t = a.totais;
     if (!t.iniciadas) { box.replaceChildren(el('p', { class: 'cartao' }, 'Nenhuma conversa neste período.')); return; }
     const ab = el('div', { class: 'cartao' }, el('h2', {}, 'Onde as pessoas param'),
@@ -365,7 +388,7 @@ async function carregarAnalise() {
 async function carregarLista() {
   const visao = st.aba === 'visao', analise = st.aba === 'analise', grafico = visao || analise;
   $('#visao').hidden = !visao; $('#analise').hidden = !analise; $('#tabela').hidden = grafico; $('#paginacao').hidden = grafico;
-  $('#busca').hidden = grafico; $('#periodo').hidden = !grafico;
+  $('#busca').hidden = grafico; $('#periodo').hidden = !grafico; $('#datas').hidden = !grafico || $('#periodo').value !== 'personalizado';
   if (grafico) { $('#hubspot').hidden = true; return visao ? carregarVisao() : carregarAnalise(); }
   const leads = st.aba === 'leads';
   $('#hubspot').hidden = !leads;
@@ -428,6 +451,7 @@ async function abrirLead(id) {
     abrirPainel(
       el('div', {}, el('h2', {}, lead.nome), el('p', {}, data(lead.created_at))),
       el('div', { class: 'acoes' },
+        el('a', { class: 'acao principal', href: `/painel/relatorio/${encodeURIComponent(lead.id)}`, target: '_blank', rel: 'noopener' }, 'Ver relatório'),
         digitos ? el('a', { class: 'acao whats', href: `https://wa.me/${digitos}`, target: '_blank', rel: 'noopener' }, 'Abrir WhatsApp') : null,
         el('a', { class: 'acao', href: `mailto:${lead.email}` }, lead.email)),
       el('div', { class: 'bloco' }, el('h3', {}, 'Resultado'),
@@ -464,7 +488,17 @@ document.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click',
 }));
 let espera;
 $('#busca').addEventListener('input', e => { clearTimeout(espera); espera = setTimeout(() => { st.q = e.target.value; st.offset = 0; carregarLista(); }, 300); });
-$('#periodo').addEventListener('change', () => (st.aba === 'visao' ? carregarVisao() : carregarAnalise()));
+$('#periodo').addEventListener('change', () => {
+  const pers = $('#periodo').value === 'personalizado';
+  $('#datas').hidden = !pers;
+  if (pers && !$('#de').value) {
+    const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+    $('#ate').value = hoje;
+    $('#de').value = new Date(Date.now() - 3 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10);
+  }
+  recarregarGraficos();
+});
+for (const id of ['#de', '#ate']) $(id).addEventListener('change', recarregarGraficos);
 $('#hubspot').addEventListener('change', e => { st.hubspot = e.target.value; st.offset = 0; carregarLista(); });
 $('#ant').addEventListener('click', () => { st.offset = Math.max(0, st.offset - POR_PAGINA); carregarLista(); });
 $('#prox').addEventListener('click', () => { st.offset += POR_PAGINA; carregarLista(); });

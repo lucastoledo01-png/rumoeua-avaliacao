@@ -69,3 +69,8 @@ test('análise: profissão junta masculino e feminino', () => {
   assert.equal(p.valor, 'Engenheiro(a)');
   assert.equal(p.total, 2);
 });
+
+test('análise: série diária respeita data inicial e final', () => {
+  const r = analisar([{ status: 'parcial', created_at: '2026-12-19T15:00:00Z', profile: {}, answers: {}, utm: {} }], [], { de: '2026-12-18', ate: '2026-12-20' });
+  assert.deepEqual(r.diario.map(d => [d.dia, d.conversas]), [['2026-12-18', 0], ['2026-12-19', 1], ['2026-12-20', 0]]);
+});
