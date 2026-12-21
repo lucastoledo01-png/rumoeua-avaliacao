@@ -83,3 +83,12 @@ test('análise: taxas de conversão', () => {
   assert.equal(r.taxas.abandonoNoContato, 50);
   assert.equal(r.taxas.contatoAQualificado, 100);
 });
+
+test('análise: conversas e leads por aparelho', () => {
+  const r = analisar([
+    { id: 'a', status: 'completo', answers: { dispositivo: 'celular' }, profile: {}, utm: {} },
+    { id: 'b', status: 'parcial', answers: { dispositivo: 'celular' }, profile: {}, utm: {} },
+    { id: 'c', status: 'parcial', answers: {}, profile: {}, utm: {} },
+  ], [{ session_id: 'a', utm: {} }]);
+  assert.deepEqual(r.dispositivos.map(d => [d.valor, d.conversas, d.leads]), [['Celular', 2, 1], ['Não registrado', 1, 0]]);
+});

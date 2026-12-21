@@ -173,12 +173,28 @@ export function analisar(sessoes = [], leads = [], { dias = 0, de = null, ate = 
     contatoAQualificado: taxa(qualificados, leads.length),
     inicioAQualificado: taxa(qualificados, iniciaram),
   };
+  // Aparelho de cada conversa; os leads contam pela sessão de origem.
+  const sessaoDoLead = new Map(leads.filter(l => l.session_id).map(l => [l.session_id, l]));
+  const ROTULO_DISP = { celular: 'Celular', computador: 'Computador', tablet: 'Tablet' };
+  const dispMap = new Map();
+  for (const s of sessoes) {
+    const v = ROTULO_DISP[s.answers?.dispositivo] || 'Não registrado';
+    const o = dispMap.get(v) || { valor: v, conversas: 0, leads: 0, qualificados: 0 };
+    o.conversas++;
+    const lead = sessaoDoLead.get(s.id);
+    if (lead || s.status === 'completo') o.leads++;
+    if (lead?.partner === 'liv') o.qualificados++;
+    dispMap.set(v, o);
+  }
+  const dispositivos = [...dispMap.values()].map(o => ({ ...o, conversao: taxa(o.leads, o.conversas) }))
+    .sort((a, b) => (a.valor === 'Não registrado') - (b.valor === 'Não registrado') || b.conversas - a.conversas);
   const vistoMap = new Map();
   for (const l of leads) { const v = limpa(l.visto) || 'Sem perfil definido'; const o = vistoMap.get(v) || { valor: v, leads: 0, qualificados: 0 }; o.leads++; if (l.partner === 'liv') o.qualificados++; vistoMap.set(v, o); }
   return {
     ...analisarSessoes(sessoes),
     funil,
     taxas,
+    dispositivos,
     leadsTotais: { leads: leads.length, qualificados, taxaQualificacao: taxa(qualificados, leads.length) },
     diario: serieDiaria(sessoes, leads, { dias, de, ate }),
     origem: porOrigem(sessoes, leads, 'utm_source', 'Direto ou sem UTM'),

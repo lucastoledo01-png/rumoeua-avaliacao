@@ -13,6 +13,14 @@ import { createPainel } from './painel.js';
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const SESSION_ID = /^[A-Za-z0-9-]{8,64}$/;
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+// Aparelho: o que a página informou; sem isso, deduzido do navegador (iPad novo passa por computador).
+const DISPOSITIVOS = ['celular', 'tablet', 'computador'];
+export function dispositivoDe(informado, ua = '') {
+  if (DISPOSITIVOS.includes(informado)) return informado;
+  if (/iPad|Tablet|Kindle|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) return 'tablet';
+  if (/Mobi|iPhone|iPod|Android/i.test(ua)) return 'celular';
+  return ua ? 'computador' : null;
+}
 const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultSyncHubspot, hubspotToken = process.env.HUBSPOT_TOKEN, painelSenha = process.env.PAINEL_SENHA } = {}) {
@@ -29,7 +37,7 @@ export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultS
     try {
       await store.upsertSession({
         sessionId: b.sessionId, step: str(b.step, 80), nome: str(b.nomeCompleto),
-        profile: b.profile, answers: { vistos: Array.isArray(b.vistos) ? b.vistos : [], visto: str(b.visto, 80) || null, pergunta: str(b.pergunta, 300) || null, fim: b.fim === true },
+        profile: b.profile, answers: { vistos: Array.isArray(b.vistos) ? b.vistos : [], visto: str(b.visto, 80) || null, pergunta: str(b.pergunta, 300) || null, fim: b.fim === true, dispositivo: dispositivoDe(b.dispositivo, req.get('user-agent')) },
         utm: cleanUtm(b.utm),
       });
       res.json({ ok: true });
@@ -53,7 +61,7 @@ export function createApp({ store = createStoreFromEnv(), syncHubspot = defaultS
     const diag = diagnose(profile, b.vistos);
     try {
       // A sessão precisa existir antes do lead (chave estrangeira).
-      await store.upsertSession({ sessionId, step: 'lead', nome, profile, answers: { vistos: diag.vistos, visto: diag.visto }, utm });
+      await store.upsertSession({ sessionId, step: 'lead', nome, profile, answers: { vistos: diag.vistos, visto: diag.visto, fim: true, dispositivo: dispositivoDe(b.dispositivo, req.get('user-agent')) }, utm });
       const row = await store.insertLead({
         session_id: sessionId, nome: nome || '(sem nome)', email, whatsapp: lead.whatsapp,
         visto: diag.visto, score: diag.score, classificacao: diag.classificacao, partner: diag.partner,

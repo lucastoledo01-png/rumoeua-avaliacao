@@ -125,6 +125,10 @@
     .taxa__trilho { height: 8px; border-radius: 999px; background: #EFEAE2; overflow: hidden; }
     .taxa__trilho i { display: block; height: 100%; border-radius: 999px; }
     .taxa small { font-size: 12px; color: var(--ink-3); }
+    .fatias { display: flex; gap: 2px; height: 14px; border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
+    .fatias i { display: block; min-width: 4px; }
+    .fatias-leg { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin-bottom: 14px; }
+    .fatias-leg b { color: var(--ink); }
     .grupo { display: grid; gap: 16px; }
     .grupo__titulo { margin: 8px 0 -4px; font: 700 13px Inter, sans-serif; color: var(--ink-3); letter-spacing: .02em; }
     .rosca-box { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
@@ -322,6 +326,12 @@ async function carregarVisao() {
     const origem = el('div', { class: 'duas' },
       cartao('De onde vêm (origem)', 'utm_source de quem começou e de quem virou lead.', legenda(['var(--s-conversas)', 'Conversas'], ['var(--s-leads)', 'Leads']), pares(a.origem)),
       cartao('Campanhas', 'utm_campaign, com a conversão de conversa em lead.', legenda(['var(--s-conversas)', 'Conversas'], ['var(--s-leads)', 'Leads']), pares(a.campanha)));
+    const CORES_DISP = { Celular: '#257de0', Computador: '#152940', Tablet: '#7c8db0', 'Não registrado': '#D9D3C9' };
+    const totDisp = a.dispositivos.reduce((n, d) => n + d.conversas, 0);
+    const aparelho = cartao('Aparelho', 'Em que aparelho a conversa aconteceu. Registrado desde 21/12/2026; antes disso aparece como "Não registrado".',
+      totDisp ? el('div', { class: 'fatias' }, a.dispositivos.map(d => el('i', { style: `flex:${d.conversas};background:${CORES_DISP[d.valor]}`, 'data-tip': `<b>${d.valor}</b><br>${d.conversas} conversas (${pct(Math.round(d.conversas / totDisp * 1000) / 10)})` }))) : null,
+      totDisp ? el('div', { class: 'fatias-leg' }, a.dispositivos.map(d => el('span', {}, el('span', { class: 'ponto', style: `--c:${CORES_DISP[d.valor]}` }), `${d.valor} `, el('b', {}, pct(Math.round(d.conversas / totDisp * 1000) / 10))))) : null,
+      a.dispositivos.length ? pares(a.dispositivos) : el('p', {}, 'Nenhuma conversa neste período.'));
     const fim = el('div', { class: 'duas' },
       cartao('Visto principal dos leads', 'Quantos leads por visto e quantos foram qualificados para a LIV.', a.vistos.length ? pares(a.vistos) : el('p', {}, 'Nenhum lead neste período.')),
       cartao('Onde mais param', 'A última pergunta vista por quem não terminou.',
@@ -370,7 +380,7 @@ async function carregarVisao() {
         taxa(t.abandonoNoContato, 'desistiram no contato', `${t.pararamNoContato} de ${t.chegaramNoContato} pararam no e-mail e WhatsApp`, '#C9474C'),
         taxa(t.contatoAQualificado, 'dos leads são qualificados', `${q.qualificados} de ${q.leads} vão para a LIV`, '#ED7739'),
         taxa(t.inicioAQualificado, 'iniciaram e viraram qualificados', `${q.qualificados} de ${f[0].n} conversas`, 'var(--navy)')));
-    box.replaceChildren(kpis, taxas, funil, diario, el('h2', { class: 'grupo__titulo' }, 'Resultado'), qualif, tempo, el('h2', { class: 'grupo__titulo' }, 'Origem'), origem, fim, perfil);
+    box.replaceChildren(kpis, taxas, funil, diario, el('h2', { class: 'grupo__titulo' }, 'Resultado'), qualif, tempo, el('h2', { class: 'grupo__titulo' }, 'Origem'), origem, aparelho, fim, perfil);
   } catch (e) { if (e.message !== 'login') box.replaceChildren(el('p', { class: 'cartao erro' }, 'Não deu para carregar a visão geral.')); }
 }
 

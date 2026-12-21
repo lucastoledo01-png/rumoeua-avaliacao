@@ -350,13 +350,21 @@ function encerrarSessao() {
   try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ok */ }
 }
 let parcialTimer = 0;
+// Tipo de aparelho, para o painel. O iPad novo se apresenta como Mac: o toque denuncia.
+function dispositivo() {
+  const ua = navigator.userAgent || '';
+  if (/iPad|Tablet|PlayBook|Silk|Kindle/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'tablet';
+  if (/Mobi|iPhone|iPod|Android|Windows Phone/i.test(ua)) return 'celular';
+  return 'computador';
+}
+
 function salvarParcial({ agora = false } = {}) {
   clearTimeout(parcialTimer);
   const enviar = () => {
     const s = S();
     const body = {
       sessionId: sessionId(), step: s.step, nomeCompleto: s.profile.nomeCompleto ?? '',
-      profile: s.profile, vistos: s.vistos, visto: s.visto, utm: utmParams(), pergunta: ultimaFala.slice(0, 300), fim: !!state.final,
+      profile: s.profile, vistos: s.vistos, visto: s.visto, utm: utmParams(), pergunta: ultimaFala.slice(0, 300), fim: !!state.final, dispositivo: dispositivo(),
     };
     fetch('/api/session', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true,
@@ -379,7 +387,7 @@ async function postLead(payload) {
     const res = await fetch('/api/lead', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, dispositivo: dispositivo() }),
       signal: ctrl.signal,
     });
     const data = await res.json().catch(() => ({}));
