@@ -48,6 +48,9 @@
     .vazio { padding: 32px; text-align: center; color: var(--ink-2); }
     .tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #EFEAE2; }
     .tag::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--ink-3)); }
+    .tag.cheia { background: color-mix(in srgb, var(--c) 16%, #fff); color: color-mix(in srgb, var(--c) 55%, #1a1a1a); }
+    .filtros-leads { display: contents; }
+    .filtros-leads[hidden] { display: none; }
     .pag { display: flex; gap: 8px; align-items: center; justify-content: flex-end; color: var(--ink-2); }
     .pag button, .acao { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
     .pag button:disabled { opacity: .4; cursor: default; }
@@ -177,6 +180,25 @@
         <option value="pendente">Pendente</option>
         <option value="ignorado">Ignorado</option>
       </select>
+      <span class="filtros-leads" id="filtros-leads">
+        <select id="f-classe" aria-label="Classificação">
+          <option value="">Classificação: todas</option>
+          <option value="Alta">Alta</option>
+          <option value="Moderada">Moderada</option>
+          <option value="Em Desenvolvimento">Em Desenvolvimento</option>
+          <option value="Incompatível">Incompatível</option>
+        </select>
+        <select id="f-visto" aria-label="Visto principal"><option value="">Visto: todos</option></select>
+        <select id="f-origem" aria-label="Origem"><option value="">Origem: todas</option></select>
+        <select id="f-ordem" aria-label="Ordenar">
+          <option value="recentes">Mais recentes</option>
+          <option value="antigos">Mais antigos</option>
+          <option value="nota">Maior nota</option>
+          <option value="nota_asc">Menor nota</option>
+          <option value="visto">Por visto</option>
+        </select>
+        <button type="button" class="acao" id="f-limpar" hidden>Limpar filtros</button>
+      </span>
     </div>
     <section id="visao" aria-live="polite"></section>
     <section id="analise" hidden aria-live="polite"></section>
@@ -187,7 +209,8 @@
 
 <script>
 const POR_PAGINA = 50;
-const st = { aba: 'visao', offset: 0, total: 0, q: '', hubspot: '' };
+const st = { aba: 'visao', offset: 0, total: 0, q: '', hubspot: '', classificacao: '', visto: '', origem: '', ordem: 'recentes' };
+let pedido = 0; // só a resposta do último pedido desenha a tabela
 const $ = s => document.querySelector(s);
 const el = (tag, attrs = {}, ...filhos) => {
   const n = document.createElement(tag);
@@ -199,8 +222,10 @@ const el = (tag, attrs = {}, ...filhos) => {
   return n;
 };
 const data = iso => iso ? new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-const COR_CLASSE = { 'Perfil Forte': 'var(--forte)', 'Perfil Moderado': 'var(--moderado)', 'Em Desenvolvimento': 'var(--desenv)', 'Perfil Incompatível': 'var(--incomp)' };
-const COR_CLASSE_NOVA = { 'Alta': 'var(--forte)', 'Moderada': 'var(--moderado)', 'Em Desenvolvimento': 'var(--desenv)', 'Incompatível': 'var(--incomp)' };
+// Alta verde, Moderada amarelo, Em Desenvolvimento vermelho, Incompatível cinza. Aceita também os rótulos antigos.
+const COR_CLASSE_NOVA = { 'Alta': 'var(--forte)', 'Moderada': '#D4A20F', 'Em Desenvolvimento': 'var(--incomp)', 'Incompatível': 'var(--ink-3)' };
+const COR_CLASSE = { ...COR_CLASSE_NOVA, 'Perfil Forte': COR_CLASSE_NOVA.Alta, 'Perfil Moderado': COR_CLASSE_NOVA.Moderada, 'Perfil Incompatível': COR_CLASSE_NOVA['Incompatível'] };
+const tagClasse = c => c ? el('span', { class: 'tag cheia', style: `--c:${COR_CLASSE[c] || 'var(--ink-3)'}` }, c) : '';
 const COR_HUB = { enviado: 'var(--forte)', erro: 'var(--incomp)', pendente: 'var(--desenv)', ignorado: 'var(--ink-3)' };
 const tag = (texto, cor) => texto ? el('span', { class: 'tag', style: `--c:${cor || 'var(--ink-3)'}` }, texto) : '';
 const origem = utm => utm ? [utm.utm_source, utm.utm_medium, utm.utm_campaign].filter(Boolean).join(' / ') : '';
@@ -424,12 +449,15 @@ async function carregarAnalise() {
 }
 
 async function carregarLista() {
+  const meu = ++pedido;
   const visao = st.aba === 'visao', analise = st.aba === 'analise', grafico = visao || analise;
   $('#visao').hidden = !visao; $('#analise').hidden = !analise; $('#tabela').hidden = grafico; $('#paginacao').hidden = grafico;
   $('#busca').hidden = grafico; $('#periodo').hidden = !grafico; $('#datas').hidden = !grafico || $('#periodo').value !== 'personalizado';
-  if (grafico) { $('#hubspot').hidden = true; return visao ? carregarVisao() : carregarAnalise(); }
+  if (grafico) { $('#hubspot').hidden = true; $('#filtros-leads').hidden = true; return visao ? carregarVisao() : carregarAnalise(); }
   const leads = st.aba === 'leads';
-  $('#hubspot').hidden = !leads;
+  $('#hubspot').hidden = !leads; $('#filtros-leads').hidden = !leads;
+  if (leads) carregarOpcoes();
+  $('#f-limpar').hidden = !(st.hubspot || st.classificacao || st.visto || st.origem || st.ordem !== 'recentes');
   $('#busca').placeholder = leads ? 'Buscar por nome, e-mail ou WhatsApp' : 'Buscar por nome';
   $('#cab').replaceChildren(el('tr', {}, (leads
     ? ['Quando', 'Nome', 'E-mail', 'WhatsApp', 'Visto principal', 'Nota', 'Classificação', 'HubSpot', 'Origem']
@@ -437,24 +465,41 @@ async function carregarLista() {
   const corpo = $('#linhas');
   corpo.replaceChildren(el('tr', {}, el('td', { class: 'vazio', colspan: 9 }, 'Carregando...')));
   const qs = new URLSearchParams({ limit: POR_PAGINA, offset: st.offset, q: st.q });
-  if (leads && st.hubspot) qs.set('hubspot', st.hubspot);
+  if (leads) for (const k of ['hubspot', 'classificacao', 'visto', 'origem', 'ordem']) if (st[k]) qs.set(k, st[k]);
   try {
     const { rows, total } = await api((leads ? '/leads?' : '/conversas?status=parcial&') + qs);
+    if (meu !== pedido) return; // o usuário já trocou de aba ou de filtro
     st.total = total;
-    if (!rows.length) corpo.replaceChildren(el('tr', {}, el('td', { class: 'vazio', colspan: 9 }, leads ? 'Nenhum lead ainda.' : 'Nenhuma conversa parada.')));
+    const filtrando = leads && (st.q || st.hubspot || st.classificacao || st.visto || st.origem);
+    if (!rows.length) corpo.replaceChildren(el('tr', {}, el('td', { class: 'vazio', colspan: 9 }, leads ? (filtrando ? 'Nenhum lead com esses filtros.' : 'Nenhum lead ainda.') : 'Nenhuma conversa parada.')));
     else corpo.replaceChildren(...rows.map(r => leads
       ? el('tr', { onclick: () => abrirLead(r.id) }, el('td', {}, data(r.created_at)), el('td', {}, r.nome), el('td', {}, r.email), el('td', {}, r.whatsapp),
-          el('td', {}, r.visto || 'Sem perfil definido'), el('td', {}, r.score ?? ''), el('td', {}, tag(r.classificacao, COR_CLASSE[r.classificacao])),
+          el('td', {}, r.visto || 'Sem perfil definido'), el('td', {}, r.score ?? ''), el('td', {}, tagClasse(r.classificacao)),
           el('td', {}, tag(r.hubspot_status, COR_HUB[r.hubspot_status])), el('td', {}, origem(r.utm)))
       : el('tr', { onclick: () => abrirConversa(r.id) }, el('td', {}, data(r.updated_at || r.created_at)), el('td', {}, r.nome || '(sem nome ainda)'),
           el('td', {}, r.etapa || ''), el('td', {}, origem(r.utm)))));
   } catch (e) {
+    if (meu !== pedido) return;
     if (e.message !== 'login') corpo.replaceChildren(el('tr', {}, el('td', { class: 'vazio erro', colspan: 9 }, 'Não deu para carregar a lista.')));
   }
   const fim = Math.min(st.offset + POR_PAGINA, st.total);
   $('#contagem').textContent = st.total ? `${st.offset + 1} a ${fim} de ${st.total}` : '';
   $('#ant').disabled = st.offset === 0;
   $('#prox').disabled = fim >= st.total;
+}
+
+let opcoesCarregadas = false;
+async function carregarOpcoes() {
+  if (opcoesCarregadas) return;
+  opcoesCarregadas = true;
+  try {
+    const { vistos, origens } = await api('/leads/opcoes');
+    const preencher = (sel, itens, todos, semRotulo) => $(sel).replaceChildren(el('option', { value: '' }, todos),
+      ...itens.map(i => el('option', { value: i.valor }, `${i.valor === '__sem__' ? semRotulo : i.valor} (${i.n})`)));
+    preencher('#f-visto', vistos, 'Visto: todos', 'Sem perfil definido');
+    preencher('#f-origem', origens, 'Origem: todas', 'Sem origem');
+    $('#f-visto').value = st.visto; $('#f-origem').value = st.origem;
+  } catch { opcoesCarregadas = false; }
 }
 
 function lista(obj) {
@@ -495,7 +540,7 @@ async function abrirLead(id) {
       el('div', { class: 'bloco' }, el('h3', {}, 'Resultado'),
         el('dl', {}, el('dt', {}, 'Visto principal'), el('dd', {}, lead.visto || 'Sem perfil definido'),
           el('dt', {}, 'Nota'), el('dd', {}, lead.score ?? ''),
-          el('dt', {}, 'Classificação'), el('dd', {}, tag(lead.classificacao, COR_CLASSE[lead.classificacao])),
+          el('dt', {}, 'Classificação'), el('dd', {}, tagClasse(lead.classificacao)),
           el('dt', {}, 'Parceiro'), el('dd', {}, lead.partner || ''),
           ...notas.flatMap(([v, n]) => [el('dt', {}, v), el('dd', {}, n < 0 ? 'fora do perfil' : n)]))),
       hub,
@@ -537,6 +582,13 @@ $('#periodo').addEventListener('change', () => {
 });
 for (const id of ['#de', '#ate']) $(id).addEventListener('change', recarregarGraficos);
 $('#hubspot').addEventListener('change', e => { st.hubspot = e.target.value; st.offset = 0; carregarLista(); });
+for (const [id, k] of [['#f-classe', 'classificacao'], ['#f-visto', 'visto'], ['#f-origem', 'origem'], ['#f-ordem', 'ordem']])
+  $(id).addEventListener('change', e => { st[k] = e.target.value; st.offset = 0; carregarLista(); });
+$('#f-limpar').addEventListener('click', () => {
+  Object.assign(st, { hubspot: '', classificacao: '', visto: '', origem: '', ordem: 'recentes', offset: 0 });
+  $('#hubspot').value = ''; $('#f-classe').value = ''; $('#f-visto').value = ''; $('#f-origem').value = ''; $('#f-ordem').value = 'recentes';
+  carregarLista();
+});
 $('#ant').addEventListener('click', () => { st.offset = Math.max(0, st.offset - POR_PAGINA); carregarLista(); });
 $('#prox').addEventListener('click', () => { st.offset += POR_PAGINA; carregarLista(); });
 

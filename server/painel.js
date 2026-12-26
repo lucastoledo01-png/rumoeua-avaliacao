@@ -98,8 +98,11 @@ export function createPainel({ store, syncHubspot, hubspotToken, senha, agora = 
     res.json({ ok: true, dias, ...analisar(sessoes, leads, { dias }) });
   }));
   api.get('/leads', tratar(async (req, res) => {
-    res.json({ ok: true, ...(await store.listLeads({ ...pagina(req.query), hubspot: String(req.query.hubspot || '') })) });
+    const texto = k => (typeof req.query[k] === 'string' ? req.query[k] : '');
+    res.json({ ok: true, ...(await store.listLeads({ ...pagina(req.query), hubspot: texto('hubspot'), classificacao: texto('classificacao'), visto: texto('visto'), origem: texto('origem'), ordem: texto('ordem') })) });
   }));
+  // Valores que existem hoje nos leads, para montar os filtros de visto e origem.
+  api.get('/leads/opcoes', tratar(async (req, res) => res.json({ ok: true, ...(await store.opcoesLeads()) })));
   api.get('/conversas', tratar(async (req, res) => {
     res.json({ ok: true, ...(await store.listSessions({ ...pagina(req.query), status: String(req.query.status || 'parcial') })) });
   }));

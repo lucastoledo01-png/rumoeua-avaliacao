@@ -44,12 +44,20 @@ export function createSupabaseStore({ url, key, fetchImpl = fetch }) {
     },
 
     // Consultas do painel (/painel). Só leitura, sempre paginadas.
-    async listLeads({ limit = 50, offset = 0, q = '', hubspot = '' } = {}) {
-      let path = `/leads?select=${LEAD_COLS}&order=created_at.desc&limit=${lim(limit)}&offset=${off(offset)}`;
+    async listLeads({ limit = 50, offset = 0, q = '', hubspot = '', classificacao = '', visto = '', origem = '', ordem = '' } = {}) {
+      let path = `/leads?select=${LEAD_COLS}&order=${Object.hasOwn(ORDEM_LEADS, ordem) ? ORDEM_LEADS[ordem] : ORDEM_LEADS.recentes}&limit=${lim(limit)}&offset=${off(offset)}`;
       const busca = encodeURIComponent(termo(q));
       if (busca) path += `&or=(nome.ilike.*${busca}*,email.ilike.*${busca}*,whatsapp.ilike.*${busca}*)`;
       if (HUBSPOT_STATUS.includes(hubspot)) path += `&hubspot_status=eq.${hubspot}`;
+      if (CLASSIFICACOES.includes(classificacao)) path += `&classificacao=eq.${encodeURIComponent(classificacao)}`;
+      if (visto === SEM) path += '&visto=is.null';
+      else if (valorFiltro(visto)) path += `&visto=eq.${encodeURIComponent(valorFiltro(visto))}`;
+      if (origem === SEM) path += '&utm->>utm_source=is.null';
+      else if (valorFiltro(origem)) path += `&utm->>utm_source=eq.${encodeURIComponent(valorFiltro(origem))}`;
       return list(path);
+    },
+    async opcoesLeads() {
+      return opcoes((await req('GET', '/leads?select=visto,utm&order=created_at.desc&limit=5000')) || []);
     },
     async listSessions({ limit = 50, offset = 0, status = 'parcial', q = '' } = {}) {
       let path = `/sessions?select=${SESSION_COLS}&order=updated_at.desc&limit=${lim(limit)}&offset=${off(offset)}`;
@@ -116,6 +124,24 @@ export function createSupabaseStore({ url, key, fetchImpl = fetch }) {
 const LEAD_COLS = 'id,created_at,session_id,nome,email,whatsapp,visto,score,classificacao,partner,utm,hubspot_status,hubspot_error,hubspot_synced_at';
 const SESSION_COLS = 'id,created_at,updated_at,nome,etapa,utm,status,lead_id';
 const HUBSPOT_STATUS = ['pendente', 'enviado', 'erro', 'ignorado'];
+// Filtros e ordem da lista de leads no painel. "__sem__" filtra quem não tem o campo.
+const CLASSIFICACOES = ['Alta', 'Moderada', 'Em Desenvolvimento', 'Incompatível'];
+const SEM = '__sem__';
+const ORDEM_LEADS = {
+  recentes: 'created_at.desc', antigos: 'created_at.asc',
+  nota: 'score.desc.nullslast,created_at.desc', nota_asc: 'score.asc.nullslast,created_at.desc',
+  visto: 'visto.asc.nullslast,score.desc.nullslast',
+};
+const valorFiltro = v => String(v ?? '').replace(/[^\p{L}\p{N} ._@+\-]/gu, '').trim().slice(0, 60);
+const fonteDe = l => (l.utm && l.utm.utm_source) || null;
+function opcoes(leads) {
+  const conta = f => {
+    const m = new Map();
+    for (const l of leads) { const v = f(l); m.set(v, (m.get(v) || 0) + 1); }
+    return [...m].sort((a, b) => b[1] - a[1]).map(([valor, n]) => ({ valor: valor ?? SEM, n }));
+  };
+  return { vistos: conta(l => l.visto || null), origens: conta(fonteDe) };
+}
 const lim = n => Math.min(Math.max(Number(n) || 50, 1), 200);
 const off = n => Math.max(Number(n) || 0, 0);
 // Termo de busca seguro para o filtro do PostgREST: sem vírgula, parênteses, asterisco etc.
@@ -165,10 +191,23 @@ function painelDoArquivo(path) {
   const pagina = (rows, limit, offset) => ({ rows: rows.slice(off(offset), off(offset) + lim(limit)), total: rows.length });
   const tem = (q, ...campos) => { const t = termo(q).toLowerCase(); return !t || campos.some(c => String(c ?? '').toLowerCase().includes(t)); };
   return {
-    async listLeads({ limit, offset, q, hubspot } = {}) {
+    async listLeads({ limit, offset, q, hubspot, classificacao, visto, origem, ordem } = {}) {
       const { leads } = await ler();
-      return pagina(leads.filter(l => tem(q, l.nome, l.email, l.whatsapp) && (!HUBSPOT_STATUS.includes(hubspot) || l.hubspot_status === hubspot)), limit, offset);
+      const igual = (filtro, v) => !filtro || (filtro === SEM ? !v : v === valorFiltro(filtro));
+      const filtrados = leads.filter(l => tem(q, l.nome, l.email, l.whatsapp)
+        && (!HUBSPOT_STATUS.includes(hubspot) || l.hubspot_status === hubspot)
+        && (!CLASSIFICACOES.includes(classificacao) || l.classificacao === classificacao)
+        && igual(visto, l.visto) && igual(origem, fonteDe(l)));
+      const nota = l => l.score ?? -Infinity;
+      const cmps = {
+        antigos: (a, b) => String(a.created_at).localeCompare(String(b.created_at)),
+        nota: (a, b) => nota(b) - nota(a), nota_asc: (a, b) => (a.score ?? Infinity) - (b.score ?? Infinity),
+        visto: (a, b) => (!a.visto) - (!b.visto) || String(a.visto ?? '').localeCompare(String(b.visto ?? '')) || nota(b) - nota(a),
+      };
+      const cmp = Object.hasOwn(cmps, ordem) ? cmps[ordem] : null;
+      return pagina(cmp ? [...filtrados].sort(cmp) : filtrados, limit, offset);
     },
+    async opcoesLeads() { return opcoes((await ler()).leads); },
     async listSessions({ limit, offset, status = 'parcial', q } = {}) {
       const { sessions } = await ler();
       return pagina(sessions.filter(s => (status !== 'parcial' && status !== 'completo' || s.status === status) && tem(q, s.nome)), limit, offset);

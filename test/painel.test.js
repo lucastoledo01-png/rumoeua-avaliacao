@@ -110,6 +110,37 @@ test('com login: resumo, lista, busca, detalhe, parciais e reenvio ao HubSpot', 
   assert.equal((await fetch(base + '/painel/api/leads/nao-existe', { headers: { cookie } })).status, 404);
 });
 
+test('leads: filtros por classificação, visto e origem, e ordem por nota', async () => {
+  const { srv, base: b } = await abrir(SENHA);
+  const cookie = cookieDe(await fetch(b + '/painel/entrar', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': '10.0.1.1' }, body: new URLSearchParams({ senha: SENHA }) }));
+  const get = p => fetch(b + '/painel/api' + p, { headers: { cookie } }).then(r => r.json());
+  const lead = (id, nome, visto, profile, utm) => fetch(b + '/api/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+    sessionId: id, lead: { email: `${id}@exemplo.com`, whatsapp: '+5511987654321', country: 'BR', nomeCompleto: nome },
+    profile: { nomeCompleto: nome, ...profile }, vistos: visto ? [visto] : [], visto, utm }) });
+  await lead('forte-1234', 'Ana Forte', 'EB-2 NIW', { grauFormacao: 'Mestrado', niw_cartas: 'Sim', niw_artigos: 'Sim', niw_premios: 'Sim', hab_diploma: true, hab_10anos: true, profissao: 'Engenheiro', fundos: 'Sim, tenho os fundos' }, { utm_source: 'instagram' });
+  await lead('fraco-1234', 'Bia Fraca', 'EB-2 NIW', {}, { utm_source: 'youtube' });
+  await lead('semvi-1234', 'Caio Sem', null, {}, undefined);
+
+  const todos = await get('/leads');
+  assert.equal(todos.total, 3);
+  const classes = Object.fromEntries(todos.rows.map(r => [r.nome, r.classificacao]));
+  assert.equal(classes['Ana Forte'], 'Alta');
+
+  assert.deepEqual((await get('/leads?classificacao=Alta')).rows.map(r => r.nome), ['Ana Forte']);
+  assert.equal((await get('/leads?classificacao=qualquer')).total, 3, 'valor fora da lista é ignorado');
+  assert.deepEqual((await get('/leads?origem=youtube')).rows.map(r => r.nome), ['Bia Fraca']);
+  assert.deepEqual((await get('/leads?origem=__sem__')).rows.map(r => r.nome), ['Caio Sem']);
+  assert.equal((await get('/leads?visto=' + encodeURIComponent('EB-2 NIW'))).total, 2);
+  assert.deepEqual((await get('/leads?visto=__sem__')).rows.map(r => r.nome), ['Caio Sem']);
+  assert.equal((await get('/leads?ordem=nota')).rows[0].nome, 'Ana Forte');
+  assert.equal((await get('/leads?ordem=constructor')).total, 3, 'ordem desconhecida cai no padrão');
+
+  const op = await get('/leads/opcoes');
+  assert.deepEqual(op.vistos.find(v => v.valor === 'EB-2 NIW').n, 2);
+  assert.ok(op.origens.some(o => o.valor === '__sem__'));
+  await new Promise(r => srv.close(r));
+});
+
 test('respostas do painel não vão para cache nem para buscadores', async () => {
   const res = await fetch(base + '/painel');
   assert.equal(res.headers.get('cache-control'), 'no-store');
